@@ -273,7 +273,7 @@
       </div>
       <div class="col-lg-5 text-lg-end">
         <p class="text-muted small mb-0">
-          Dynamically indexed from <code>MongoDB</code> with live event counts.
+          Dynamically indexed from <code>{{ active_db_backend }}</code> with live event counts.
         </p>
       </div>
     </div>
@@ -313,7 +313,7 @@
         </div>
         <h2 class="display-6 fw-bold text-uppercase mb-0">Campus Pulse In Numbers</h2>
       </div>
-      <span class="small text-muted">Computed live from MongoDB Atlas</span>
+      <span class="small text-muted">Computed live from {{ active_db_backend }}</span>
     </div>
 
     <div class="row g-3">
@@ -366,7 +366,7 @@
           </div>
           <h2 class="display-5 fw-bold text-uppercase mb-3">Built For Speed. Engineered In Python.</h2>
           <p class="text-muted mb-4">
-            EventEase replaces fragmented campus spreadsheets with MongoDB Atlas persistence, atomic seat locking to prevent double-booking, and role-protected dashboards.
+            EventEase replaces fragmented campus spreadsheets with {{ active_db_backend }} persistence, atomic seat locking to prevent double-booking, and role-protected dashboards.
           </p>
           <a href="{{ url_for('auth.signup') if not is_student else url_for('student.dashboard') }}" class="btn-ee-primary">
             <span>{{ 'Open Student Dashboard' if is_student else 'Create Student Profile' }}</span>
@@ -392,7 +392,7 @@
               <i data-lucide="lock" width="18" height="18" class="text-lime"></i>
             </div>
             <h3 class="h5 fw-bold text-uppercase mb-2">Real-Time Seat Availability</h3>
-            <p class="small text-muted mb-0">Atomic MongoDB <code>$inc</code> updates paired with unique indexes eliminate race conditions and overbooking.</p>
+            <p class="small text-muted mb-0">Atomic database transactions paired with unique indexes eliminate race conditions and overbooking.</p>
           </div>
 
           <div class="ed-panel ed-panel-hover p-4">
@@ -459,7 +459,7 @@
             </div>
             <h2 class="h2 fw-bold text-uppercase mb-3">Host Or Pitch A Campus Event</h2>
             <p class="text-muted small mb-4">
-              Inquiries sent here are persisted directly in MongoDB Atlas and logged in the audit trail.
+              Inquiries sent here are persisted directly in {{ active_db_backend }} and logged in the audit trail.
             </p>
           </div>
           <div class="border-top border-hairline pt-3 small text-muted">

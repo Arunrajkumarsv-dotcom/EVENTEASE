@@ -6,15 +6,17 @@ from functools import wraps
 from flask import flash, redirect, session, url_for
 from werkzeug.security import generate_password_hash
 
-from utils.db import get_db
-from utils.db_store import (
+from utils.data_store import (
     append_activity_log,
     get_all_events,
     get_all_registrations,
     get_all_students,
     get_categories,
     save_categories,
+    using_mongodb,
 )
+from utils.db import get_db
+from utils import sqlite_store
 from config import Config
 
 
@@ -175,16 +177,29 @@ def format_pretty_date(date_str: str) -> str:
 
 
 def seed_initial_data_if_empty() -> None:
-    """Populate initial demo data in MongoDB collections if all collections are empty."""
-    db = get_db()
-    if (
-        db.events.count_documents({}) > 0
-        or db.students.count_documents({}) > 0
-        or db.registrations.count_documents({}) > 0
-    ):
-        if db.categories.count_documents({}) == 0:
-            save_categories(Config.DEFAULT_CATEGORIES)
-        return
+    """Populate initial demo data in the active database backend if empty."""
+    if using_mongodb():
+        db = get_db()
+        if (
+            db.events.count_documents({}) > 0
+            or db.students.count_documents({}) > 0
+            or db.registrations.count_documents({}) > 0
+        ):
+            if db.categories.count_documents({}) == 0:
+                save_categories(Config.DEFAULT_CATEGORIES)
+            return
+    else:
+        sqlite_store.ensure_schema()
+        imported = sqlite_store.import_legacy_files_if_empty()
+        if imported.get("imported"):
+            append_activity_log(
+                "SQLITE_IMPORT",
+                actor="system",
+                details=f"Imported {imported['events']} events, {imported['students']} students, {imported['registrations']} registrations into SQLite.",
+            )
+            return
+        if get_all_events() or get_all_students() or get_all_registrations():
+            return
 
     save_categories(Config.DEFAULT_CATEGORIES)
 
@@ -898,19 +913,107 @@ def seed_initial_data_if_empty() -> None:
         ev["registered_count"] = confirmed_cnt
         ev["available_seats"] = max(0, ev["capacity"] - confirmed_cnt)
 
-    ev_res = db.events.insert_many(sample_events)
-    stu_res = db.students.insert_many(sample_students)
+    if using_mongodb():
+        ev_res = db.events.insert_many(sample_events)
+        stu_res = db.students.insert_many(sample_students)
 
-    ev_oids = {ev["id"]: oid for ev, oid in zip(sample_events, ev_res.inserted_ids)}
-    stu_oids = {stu["student_id"]: oid for stu, oid in zip(sample_students, stu_res.inserted_ids)}
+        ev_oids = {ev["id"]: oid for ev, oid in zip(sample_events, ev_res.inserted_ids)}
+        stu_oids = {stu["student_id"]: oid for stu, oid in zip(sample_students, stu_res.inserted_ids)}
 
-    for reg in sample_registrations:
-        reg["event_oid"] = ev_oids.get(reg["event_id"])
-        reg["student_oid"] = stu_oids.get(reg["student_id"])
+        for reg in sample_registrations:
+            reg["event_oid"] = ev_oids.get(reg["event_id"])
+            reg["student_oid"] = stu_oids.get(reg["student_id"])
 
-    db.registrations.insert_many(sample_registrations)
+        db.registrations.insert_many(sample_registrations)
+    else:
+        with sqlite_store.get_conn() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            for stu in sample_students:
+                conn.execute(
+                    """
+                    INSERT OR IGNORE INTO students (student_id, full_name, email, password_hash, department, year, phone, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        stu["student_id"],
+                        stu["full_name"],
+                        stu["email"],
+                        stu["password_hash"],
+                        stu["department"],
+                        stu["year"],
+                        stu["phone"],
+                        stu["created_at"],
+                    ),
+                )
+            import json as _json
+            for ev in sample_events:
+                conn.execute(
+                    """
+                    INSERT OR IGNORE INTO events (
+                        id, title, tagline, category, event_type, date, time, venue,
+                        organizer, organizer_email, registration_deadline, capacity,
+                        registered_count, available_seats, registration_open, featured,
+                        image, description, eligibility, rules_json, prizes
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        ev["id"],
+                        ev["title"],
+                        ev["tagline"],
+                        ev["category"],
+                        ev["event_type"],
+                        ev["date"],
+                        ev["time"],
+                        ev["venue"],
+                        ev["organizer"],
+                        ev["organizer_email"],
+                        ev["registration_deadline"],
+                        ev["capacity"],
+                        ev["registered_count"],
+                        ev["available_seats"],
+                        1 if ev["registration_open"] else 0,
+                        1 if ev["featured"] else 0,
+                        ev["image"],
+                        ev["description"],
+                        ev["eligibility"],
+                        _json.dumps(ev["rules"]),
+                        ev["prizes"],
+                    ),
+                )
+            for reg in sample_registrations:
+                conn.execute(
+                    """
+                    INSERT OR IGNORE INTO registrations (
+                        registration_id, event_id, student_id, event_title, event_category,
+                        event_date, event_time, event_venue, event_image,
+                        student_name, student_email, department, year, phone,
+                        registered_at, status, cancelled_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        reg["registration_id"],
+                        reg["event_id"],
+                        reg["student_id"],
+                        reg["event_title"],
+                        reg["event_category"],
+                        reg["event_date"],
+                        reg["event_time"],
+                        reg["event_venue"],
+                        reg["event_image"],
+                        reg["student_name"],
+                        reg["student_email"],
+                        reg["department"],
+                        reg["year"],
+                        reg["phone"],
+                        reg["registered_at"],
+                        reg["status"],
+                        reg.get("cancelled_at"),
+                    ),
+                )
+            conn.execute("COMMIT")
+
     append_activity_log(
         "SEED_DATA",
         actor="system",
-        details=f"Seeded {len(sample_events)} events, {len(sample_students)} students, {len(sample_registrations)} registrations into MongoDB.",
+        details=f"Seeded {len(sample_events)} events, {len(sample_students)} students, {len(sample_registrations)} registrations.",
     )

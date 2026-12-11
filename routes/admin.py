@@ -2,7 +2,7 @@
 
 from flask import Blueprint, flash, jsonify, redirect, render_template, request, send_file, url_for
 
-from utils.db_store import (
+from utils.data_store import (
     add_category_record,
     build_participants_csv_bytes,
     cancel_registration_atomic,

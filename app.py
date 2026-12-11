@@ -9,6 +9,7 @@ from routes.admin import admin_bp
 from routes.auth import auth_bp
 from routes.events import events_bp
 from routes.student import student_bp
+from utils.data_store import active_backend_name
 from utils.helpers import seed_initial_data_if_empty
 
 logger = logging.getLogger(__name__)
@@ -22,13 +23,12 @@ def create_app(test_config: dict | None = None) -> Flask:
     if test_config:
         app.config.update(test_config)
 
-    has_mongo_target = bool(app.config.get("MONGO_CLIENT") is not None or app.config.get("MONGODB_URI"))
-    if has_mongo_target and not app.config.get("SKIP_SEED"):
+    if not app.config.get("SKIP_SEED"):
         with app.app_context():
             try:
                 seed_initial_data_if_empty()
             except Exception as exc:  # pragma: no cover - defensive cold-start guard
-                logger.warning("Deferred initial MongoDB seeding: %s", exc)
+                logger.warning("Deferred initial database seeding: %s", exc)
 
     app.register_blueprint(events_bp)
     app.register_blueprint(auth_bp)
@@ -43,6 +43,7 @@ def create_app(test_config: dict | None = None) -> Flask:
             "current_student_id": session.get("student_id"),
             "is_admin": session.get("role") == "admin",
             "is_student": session.get("role") == "student",
+            "active_db_backend": active_backend_name(),
         }
 
     @app.errorhandler(404)

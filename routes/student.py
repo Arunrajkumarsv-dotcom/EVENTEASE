@@ -3,7 +3,7 @@
 from datetime import datetime
 from flask import Blueprint, flash, jsonify, redirect, render_template, request, session, url_for
 
-from utils.db_store import (
+from utils.data_store import (
     cancel_registration_atomic,
     find_student_by_identifier,
     get_all_events,

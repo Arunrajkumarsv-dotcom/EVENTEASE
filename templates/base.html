@@ -167,7 +167,7 @@
             <span>Your Campus. Your Moment.</span>
           </div>
           <p class="text-muted small mb-4" style="max-width: 340px;">
-            An editorial campus event discovery &amp; registration platform powered by Python, Flask, and MongoDB Atlas.
+            An editorial campus event discovery &amp; registration platform powered by Python, Flask, and {{ active_db_backend }}.
           </p>
           <div class="d-flex gap-2">
             <a href="{{ url_for('events.explore') }}" class="btn-ee-secondary btn-ee-sm">Explore</a>
@@ -207,7 +207,7 @@
 
       <div class="pt-4 border-top border-hairline d-flex flex-column flex-md-row justify-content-between align-items-center gap-2 small text-muted">
         <span>&copy; 2026 EVENTEASE — PYTHON &amp; FLASK EDITION</span>
-        <span class="font-sub text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.08em;">MONGODB ATLAS &bull; FLASK &bull; VERCEL</span>
+        <span class="font-sub text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.08em;">{{ active_db_backend|upper }} &bull; FLASK &bull; VERCEL</span>
       </div>
     </div>
   </footer>

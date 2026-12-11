@@ -127,7 +127,7 @@
         <!-- Manage Events Table -->
         <div id="events-section" class="ed-panel p-4 mb-4">
           <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-            <h2 class="h5 fw-bold text-uppercase mb-0">Manage Events (<code>MongoDB: events</code>)</h2>
+            <h2 class="h5 fw-bold text-uppercase mb-0">Manage Events (<code>{{ active_db_backend }}</code>)</h2>
             <button type="button" class="btn-ee-secondary btn-ee-sm" data-bs-toggle="modal" data-bs-target="#createEventModal">
               <i data-lucide="plus" width="14" height="14"></i>
               <span>Add Event</span>
@@ -223,8 +223,8 @@
         <div id="categories-section" class="ed-panel p-4 mb-4">
           <div class="row g-4 align-items-center">
             <div class="col-lg-5">
-              <h2 class="h5 fw-bold text-uppercase mb-1">Categories (<code>MongoDB: categories</code>)</h2>
-              <p class="small text-muted mb-3">Managed atomically in MongoDB Atlas.</p>
+              <h2 class="h5 fw-bold text-uppercase mb-1">Categories (<code>{{ active_db_backend }}</code>)</h2>
+              <p class="small text-muted mb-3">Managed atomically in {{ active_db_backend }}.</p>
               <form action="{{ url_for('admin.add_category') }}" method="POST" class="d-flex gap-2">
                 <input name="category_name" type="text" class="ee-input" placeholder="e.g. Robotics & IoT" required />
                 <button type="submit" class="btn-ee-primary btn-ee-sm flex-shrink-0">Add</button>
@@ -256,7 +256,7 @@
         <div id="registrations-section" class="ed-panel p-4 mb-4">
           <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-3">
             <div>
-              <h2 class="h5 fw-bold text-uppercase mb-1">Registrations (<code>MongoDB: registrations</code>)</h2>
+              <h2 class="h5 fw-bold text-uppercase mb-1">Registrations (<code>{{ active_db_backend }}</code>)</h2>
               <p class="small text-muted mb-0">Search participants by name, Student ID, email, or Registration ID.</p>
             </div>
             <form method="GET" action="{{ url_for('admin.dashboard') }}#registrations-section" class="d-flex flex-wrap gap-2">
@@ -335,7 +335,7 @@
         <div class="row g-4">
           <div id="students-section" class="col-12 col-xxl-6">
             <div class="ed-panel p-4 h-100">
-              <h2 class="h5 fw-bold text-uppercase mb-3">Students (<code>MongoDB: students</code>)</h2>
+              <h2 class="h5 fw-bold text-uppercase mb-3">Students (<code>{{ active_db_backend }}</code>)</h2>
               <div class="ee-table-wrapper">
                 <table class="ee-table">
                   <thead>
@@ -364,7 +364,7 @@
 
           <div id="logs-section" class="col-12 col-xxl-6">
             <div class="ed-panel p-4 h-100">
-              <h2 class="h5 fw-bold text-uppercase mb-3">Audit Trail (<code>MongoDB: activity_logs</code>)</h2>
+              <h2 class="h5 fw-bold text-uppercase mb-3">Audit Trail (<code>{{ active_db_backend }}</code>)</h2>
               <div class="activity-terminal">
                 {% for line in activity_logs %}
                   <div class="activity-terminal-line">{{ line }}</div>

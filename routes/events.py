@@ -3,7 +3,7 @@
 from datetime import datetime, timedelta
 from flask import Blueprint, flash, jsonify, redirect, render_template, request, session, url_for
 
-from utils.db_store import (
+from utils.data_store import (
     append_contact_inquiry,
     get_all_events,
     get_all_registrations,

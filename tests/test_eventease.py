@@ -296,5 +296,64 @@ class EventEaseMongoTestCase(unittest.TestCase):
             self.assertEqual(reg["event_oid"], evt["_id"])
 
 
+class EventEaseSQLiteTestCase(unittest.TestCase):
+    """End-to-end verification of the zero-config SQLite relational backend."""
+
+    def setUp(self):
+        self.tmp_dir = tempfile.TemporaryDirectory()
+        self.db_path = os.path.join(self.tmp_dir.name, "test_eventease.db")
+        self.test_config = {
+            "TESTING": True,
+            "USE_SQLITE": True,
+            "SQLITE_DB_PATH": self.db_path,
+            "SECRET_KEY": "sqlite-test-secret",
+        }
+        self.app = create_app(self.test_config)
+        self.client = self.app.test_client()
+
+    def tearDown(self):
+        self.tmp_dir.cleanup()
+
+    def test_sqlite_public_signup_register_cancel_csv_and_restart(self):
+        res_home = self.client.get("/")
+        self.assertEqual(res_home.status_code, 200)
+        self.assertIn(b"SQLite", res_home.data)
+
+        # Sign up student
+        res_signup = self.client.post(
+            "/signup",
+            data={
+                "full_name": "SQLite Student",
+                "student_id": "STU2026555",
+                "email": "sqlite@campus.edu",
+                "phone": "+91 90000 11111",
+                "department": "Computer Science",
+                "year": "2nd Year",
+                "password": "Password123",
+                "confirm_password": "Password123",
+            },
+            follow_redirects=True,
+        )
+        self.assertEqual(res_signup.status_code, 200)
+        self.assertIn(b"SQLite Student", res_signup.data)
+
+        # Register for EVT-101 and verify seat decremented & duplicate blocked
+        res_reg = self.client.post("/student/register/EVT-101", follow_redirects=True)
+        self.assertIn(b"Successfully registered!", res_reg.data)
+        res_dup = self.client.post("/student/register/EVT-101", follow_redirects=True)
+        self.assertIn(b"already registered", res_dup.data)
+        self.client.get("/logout")
+
+        # Admin login & CSV export
+        self.client.post("/admin/login", data={"username": "admin", "password": "Admin@123"}, follow_redirects=True)
+        res_csv = self.client.get("/admin/events/EVT-101/export")
+        self.assertEqual(res_csv.status_code, 200)
+        res_csv.close()
+
+        # Restart persistence
+        restarted = create_app(self.test_config).test_client()
+        self.assertEqual(restarted.get("/explore").status_code, 200)
+
+
 if __name__ == "__main__":
     unittest.main()
