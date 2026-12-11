@@ -50,8 +50,18 @@ def create_app(test_config: dict | None = None) -> Flask:
         return render_template("404.html"), 404
 
     @app.errorhandler(500)
-    def internal_error(_error):
-        return render_template("500.html"), 500
+    def internal_error(error):
+        orig = getattr(error, "original_exception", error)
+        msg = str(orig)
+        if not app.config.get("MONGODB_URI"):
+            reason = "MONGODB_URI is not set in .env or environment variables."
+        elif "bad auth" in msg.lower() or "authentication failed" in msg.lower():
+            reason = "MongoDB Atlas authentication failed. Verify the database username and password in .env."
+        elif "serverselectiontimeouterror" in type(orig).__name__.lower() or "nameservers failed" in msg.lower():
+            reason = "Unable to reach MongoDB Atlas. Check Atlas Network Access (0.0.0.0/0) and network connectivity."
+        else:
+            reason = "An unexpected server error occurred while connecting to the database."
+        return render_template("500.html", error_reason=reason), 500
 
     return app
 
