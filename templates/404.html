@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}404 – EVENTEASE{% endblock %}
+
+{% block content %}
+<section class="min-vh-100 d-flex align-items-center justify-content-center pt-5">
+  <div class="container">
+    <div class="ed-panel p-5 text-center mx-auto" style="max-width: 540px;">
+      <div class="editorial-tag mb-3">
+        <span class="editorial-tag-dot"></span>
+        <span>Error // 404</span>
+      </div>
+      <h1 class="display-1 fw-bold text-lime mb-2">404</h1>
+      <h2 class="h4 fw-bold text-uppercase mb-3">Page Not Found</h2>
+      <p class="text-muted mb-4">The route or event you requested could not be located in EventEase.</p>
+      <a href="{{ url_for('events.home') }}" class="btn-ee-primary">
+        <span>Return Home</span>
+        <i data-lucide="arrow-up-right" width="16" height="16"></i>
+      </a>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,609 @@
+{% extends "base.html" %}
+{% block title %}Admin Console – EVENTEASE{% endblock %}
+
+{% block content %}
+<section class="dashboard-shell">
+  <div class="container-fluid px-lg-5">
+    <div class="row g-4">
+      <!-- Editorial Admin Sidebar -->
+      <aside class="col-lg-3">
+        <div class="dashboard-sidebar">
+          <div class="d-flex align-items-center gap-3 pb-3 mb-3 border-bottom border-hairline">
+            <span class="d-inline-flex align-items-center justify-content-center" style="width: 38px; height: 38px; background: var(--accent-lime); color: #080808;">
+              <i data-lucide="shield-check" width="18" height="18"></i>
+            </span>
+            <div>
+              <div class="font-display fw-bold text-uppercase small">Admin Console</div>
+              <div class="text-muted" style="font-size: 0.72rem;">Role: Administrator</div>
+            </div>
+          </div>
+
+          <nav class="d-flex flex-column gap-2">
+            <a href="#analytics-section" class="sidebar-nav-link active">
+              <i data-lucide="bar-chart-3" width="16" height="16"></i>
+              <span>Analytics</span>
+            </a>
+            <a href="#events-section" class="sidebar-nav-link">
+              <i data-lucide="calendar-cog" width="16" height="16"></i>
+              <span>Events</span>
+            </a>
+            <a href="#categories-section" class="sidebar-nav-link">
+              <i data-lucide="tags" width="16" height="16"></i>
+              <span>Categories</span>
+            </a>
+            <a href="#registrations-section" class="sidebar-nav-link">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
+              <span>Registrations</span>
+            </a>
+            <a href="#students-section" class="sidebar-nav-link">
+              <i data-lucide="users" width="16" height="16"></i>
+              <span>Students</span>
+            </a>
+            <a href="#logs-section" class="sidebar-nav-link">
+              <i data-lucide="terminal" width="16" height="16"></i>
+              <span>Activity Log</span>
+            </a>
+            <a href="{{ url_for('auth.logout') }}" class="sidebar-nav-link text-danger">
+              <i data-lucide="log-out" width="16" height="16"></i>
+              <span>Logout</span>
+            </a>
+          </nav>
+        </div>
+      </aside>
+
+      <!-- Main Admin Content -->
+      <div class="col-lg-9">
+        <div class="ed-panel p-4 mb-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+          <div>
+            <div class="editorial-tag mb-2">
+              <span class="editorial-tag-dot"></span>
+              <span>Operations Deck</span>
+            </div>
+            <h1 class="h2 fw-bold text-uppercase mb-1">Campus Event Operations</h1>
+            <p class="text-muted small mb-0">Live telemetry, Chart.js analytics, event CRUD, category TXT control, and CSV exports.</p>
+          </div>
+          <button type="button" class="btn-ee-primary btn-ee-sm flex-shrink-0" data-bs-toggle="modal" data-bs-target="#createEventModal">
+            <i data-lucide="plus" width="16" height="16"></i>
+            <span>Create New Event</span>
+          </button>
+        </div>
+
+        <!-- Live Admin KPI Cards -->
+        <div class="row g-3 mb-4">
+          <div class="col-6 col-xl-3">
+            <div class="stat-card h-100">
+              <div class="font-sub text-uppercase small text-muted mb-2" style="font-size: 0.7rem;">Total Students</div>
+              <div class="stat-value" data-counter="{{ stats.total_students }}">0</div>
+            </div>
+          </div>
+          <div class="col-6 col-xl-3">
+            <div class="stat-card h-100">
+              <div class="font-sub text-uppercase small text-muted mb-2" style="font-size: 0.7rem;">Total Events</div>
+              <div class="stat-value" data-counter="{{ stats.total_events }}">0</div>
+            </div>
+          </div>
+          <div class="col-6 col-xl-3">
+            <div class="stat-card h-100">
+              <div class="font-sub text-uppercase small text-muted mb-2" style="font-size: 0.7rem;">Confirmed Passes</div>
+              <div class="stat-value" data-counter="{{ stats.successful_registrations }}">0</div>
+            </div>
+          </div>
+          <div class="col-6 col-xl-3">
+            <div class="stat-card h-100">
+              <div class="font-sub text-uppercase small text-muted mb-2" style="font-size: 0.7rem;">Upcoming Events</div>
+              <div class="stat-value" data-counter="{{ stats.upcoming_events }}">0</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Chart.js Visualizations -->
+        <div id="analytics-section" class="row g-4 mb-4">
+          <div class="col-lg-4">
+            <div class="ed-panel p-4 h-100 d-flex flex-column">
+              <h2 class="font-sub text-uppercase small text-lime fw-bold mb-3 text-truncate" style="letter-spacing: 0.06em;">Monthly Registrations</h2>
+              <div class="mt-auto" style="height: 290px;">
+                <canvas id="monthlyRegistrationsChart"></canvas>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-4">
+            <div class="ed-panel p-4 h-100 d-flex flex-column">
+              <h2 class="font-sub text-uppercase small text-lime fw-bold mb-3 text-truncate" style="letter-spacing: 0.06em;">Popular Categories</h2>
+              <div class="mt-auto" style="height: 290px;">
+                <canvas id="popularCategoriesChart"></canvas>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-4">
+            <div class="ed-panel p-4 h-100 d-flex flex-column">
+              <h2 class="font-sub text-uppercase small text-lime fw-bold mb-3 text-truncate" style="letter-spacing: 0.06em;">Participation vs Capacity</h2>
+              <div class="mt-auto" style="height: 290px;">
+                <canvas id="eventParticipationChart"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Manage Events Table -->
+        <div id="events-section" class="ed-panel p-4 mb-4">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h2 class="h5 fw-bold text-uppercase mb-0">Manage Events (<code>MongoDB: events</code>)</h2>
+            <button type="button" class="btn-ee-secondary btn-ee-sm" data-bs-toggle="modal" data-bs-target="#createEventModal">
+              <i data-lucide="plus" width="14" height="14"></i>
+              <span>Add Event</span>
+            </button>
+          </div>
+
+          <div class="ee-table-wrapper">
+            <table class="ee-table">
+              <thead>
+                <tr>
+                  <th>Event</th>
+                  <th>Schedule</th>
+                  <th>Seats</th>
+                  <th>Status</th>
+                  <th class="text-end">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for ev in events %}
+                  <tr>
+                    <td>
+                      <div class="fw-bold text-bone">{{ ev.title }}</div>
+                      <div class="small text-muted">{{ ev.id }} &bull; {{ ev.category }}</div>
+                    </td>
+                    <td>
+                      <div>{{ ev.pretty_date }}</div>
+                      <div class="small text-muted">Deadline: {{ ev.pretty_deadline }}</div>
+                    </td>
+                    <td>
+                      <div class="fw-bold text-lime">{{ ev.registered_count }} / {{ ev.capacity }}</div>
+                      <div class="small text-muted">{{ ev.available_seats }} available</div>
+                    </td>
+                    <td>
+                      <span class="pill-badge pill-status-{{ ev.status_tone }}">{{ ev.status_label }}</span>
+                    </td>
+                    <td class="text-end">
+                      <div class="d-inline-flex flex-wrap justify-content-end gap-1">
+                        <button
+                          type="button"
+                          class="btn-ee-secondary btn-ee-sm js-view-participants-btn"
+                          data-event-id="{{ ev.id }}"
+                          data-event-title="{{ ev.title }}"
+                          data-bs-toggle="modal"
+                          data-bs-target="#participantsModal"
+                          title="View Participants"
+                        >
+                          <i data-lucide="users" width="14" height="14"></i>
+                        </button>
+                        <a
+                          href="{{ url_for('admin.export_event_csv', event_id=ev.id) }}"
+                          class="btn-ee-secondary btn-ee-sm"
+                          title="Export CSV"
+                          data-no-transition="true"
+                        >
+                          <i data-lucide="download" width="14" height="14"></i>
+                        </a>
+                        <form action="{{ url_for('admin.toggle_registration', event_id=ev.id) }}" method="POST" class="d-inline">
+                          <button type="submit" class="btn-ee-secondary btn-ee-sm" title="{{ 'Close Registration' if ev.registration_open else 'Open Registration' }}">
+                            <i data-lucide="{{ 'lock' if ev.registration_open else 'lock-open' }}" width="14" height="14"></i>
+                          </button>
+                        </form>
+                        <button
+                          type="button"
+                          class="btn-ee-secondary btn-ee-sm js-edit-event-btn"
+                          data-event='{{ ev|tojson|forceescape }}'
+                          data-bs-toggle="modal"
+                          data-bs-target="#editEventModal"
+                          title="Edit Event"
+                        >
+                          <i data-lucide="pencil" width="14" height="14"></i>
+                        </button>
+                        <form
+                          action="{{ url_for('admin.delete_event', event_id=ev.id) }}"
+                          method="POST"
+                          class="d-inline"
+                          data-confirm-title="Delete Event"
+                          data-confirm-message="Permanently delete '{{ ev.title }}' ({{ ev.id }}) and remove all linked registrations?"
+                        >
+                          <button type="submit" class="btn-ee-danger" title="Delete Event">
+                            <i data-lucide="trash-2" width="14" height="14"></i>
+                          </button>
+                        </form>
+                      </div>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Category Management -->
+        <div id="categories-section" class="ed-panel p-4 mb-4">
+          <div class="row g-4 align-items-center">
+            <div class="col-lg-5">
+              <h2 class="h5 fw-bold text-uppercase mb-1">Categories (<code>MongoDB: categories</code>)</h2>
+              <p class="small text-muted mb-3">Managed atomically in MongoDB Atlas.</p>
+              <form action="{{ url_for('admin.add_category') }}" method="POST" class="d-flex gap-2">
+                <input name="category_name" type="text" class="ee-input" placeholder="e.g. Robotics & IoT" required />
+                <button type="submit" class="btn-ee-primary btn-ee-sm flex-shrink-0">Add</button>
+              </form>
+            </div>
+            <div class="col-lg-7">
+              <div class="d-flex flex-wrap gap-2">
+                {% for cat in categories %}
+                  <div class="pill-badge pill-category py-2 px-3 d-inline-flex align-items-center gap-2">
+                    <span>{{ cat }}</span>
+                    <form
+                      action="{{ url_for('admin.delete_category') }}"
+                      method="POST"
+                      class="d-inline"
+                      data-confirm-title="Remove Category"
+                      data-confirm-message="Remove category '{{ cat }}' from categories.txt?"
+                    >
+                      <input type="hidden" name="category_name" value="{{ cat }}" />
+                      <button type="submit" class="border-0 bg-transparent text-muted p-0 lh-1" title="Remove category" style="cursor: pointer;">&times;</button>
+                    </form>
+                  </div>
+                {% endfor %}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Registrations Search & Filter -->
+        <div id="registrations-section" class="ed-panel p-4 mb-4">
+          <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-3">
+            <div>
+              <h2 class="h5 fw-bold text-uppercase mb-1">Registrations (<code>MongoDB: registrations</code>)</h2>
+              <p class="small text-muted mb-0">Search participants by name, Student ID, email, or Registration ID.</p>
+            </div>
+            <form method="GET" action="{{ url_for('admin.dashboard') }}#registrations-section" class="d-flex flex-wrap gap-2">
+              <input name="reg_q" type="text" class="ee-input" style="width: 210px;" value="{{ reg_filters.reg_q }}" placeholder="Search student or ID..." />
+              <select name="reg_event" class="ee-select" style="width: 185px;">
+                <option value="all">All Events</option>
+                {% for ev in events %}
+                  <option value="{{ ev.id }}" {% if reg_filters.reg_event == ev.id %}selected{% endif %}>{{ ev.title }}</option>
+                {% endfor %}
+              </select>
+              <select name="reg_status" class="ee-select" style="width: 135px;">
+                <option value="all" {% if reg_filters.reg_status == 'all' %}selected{% endif %}>All Status</option>
+                <option value="Confirmed" {% if reg_filters.reg_status == 'Confirmed' %}selected{% endif %}>Confirmed</option>
+                <option value="Cancelled" {% if reg_filters.reg_status == 'Cancelled' %}selected{% endif %}>Cancelled</option>
+              </select>
+              <button type="submit" class="btn-ee-primary btn-ee-sm">Filter</button>
+            </form>
+          </div>
+
+          <div class="ee-table-wrapper">
+            <table class="ee-table">
+              <thead>
+                <tr>
+                  <th>Reg ID</th>
+                  <th>Student</th>
+                  <th>Event</th>
+                  <th>Registered At</th>
+                  <th>Status</th>
+                  <th class="text-end">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% if registrations %}
+                  {% for r in registrations %}
+                    <tr>
+                      <td><code>{{ r.registration_id }}</code></td>
+                      <td>
+                        <div class="fw-semibold text-bone">{{ r.student_name }}</div>
+                        <div class="small text-muted">{{ r.student_id }} &bull; {{ r.department }}</div>
+                      </td>
+                      <td>{{ r.event_title }}</td>
+                      <td class="small">{{ r.registered_at }}</td>
+                      <td>
+                        <span class="pill-badge {% if r.status == 'Confirmed' %}pill-status-success{% else %}pill-status-danger{% endif %}">
+                          {{ r.status }}
+                        </span>
+                      </td>
+                      <td class="text-end">
+                        {% if r.status == 'Confirmed' %}
+                          <form
+                            action="{{ url_for('admin.admin_cancel_registration', registration_id=r.registration_id) }}"
+                            method="POST"
+                            class="d-inline"
+                            data-confirm-title="Cancel Participant Registration"
+                            data-confirm-message="Cancel registration {{ r.registration_id }} for {{ r.student_name }}?"
+                          >
+                            <button type="submit" class="btn-ee-danger">Cancel</button>
+                          </form>
+                        {% else %}
+                          <span class="small text-muted">&mdash;</span>
+                        {% endif %}
+                      </td>
+                    </tr>
+                  {% endfor %}
+                {% else %}
+                  <tr>
+                    <td colspan="6" class="text-center py-4 text-muted">No matching registrations found.</td>
+                  </tr>
+                {% endif %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Students & Activity Log -->
+        <div class="row g-4">
+          <div id="students-section" class="col-12 col-xxl-6">
+            <div class="ed-panel p-4 h-100">
+              <h2 class="h5 fw-bold text-uppercase mb-3">Students (<code>MongoDB: students</code>)</h2>
+              <div class="ee-table-wrapper">
+                <table class="ee-table">
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>Name &amp; Email</th>
+                      <th>Department</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for stu in students %}
+                      <tr>
+                        <td><code>{{ stu.student_id }}</code></td>
+                        <td>
+                          <div class="fw-semibold text-bone">{{ stu.full_name }}</div>
+                          <div class="small text-muted">{{ stu.email }}</div>
+                        </td>
+                        <td class="small">{{ stu.department }} ({{ stu.year }})</td>
+                      </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div id="logs-section" class="col-12 col-xxl-6">
+            <div class="ed-panel p-4 h-100">
+              <h2 class="h5 fw-bold text-uppercase mb-3">Audit Trail (<code>MongoDB: activity_logs</code>)</h2>
+              <div class="activity-terminal">
+                {% for line in activity_logs %}
+                  <div class="activity-terminal-line">{{ line }}</div>
+                {% endfor %}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CREATE EVENT MODAL -->
+<div class="modal fade" id="createEventModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content ee-modal">
+      <div class="modal-header ee-modal-header">
+        <h5 class="modal-title fw-bold text-uppercase">Create New Event</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form action="{{ url_for('admin.create_event') }}" method="POST">
+        <div class="modal-body p-4">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">Event Title</label>
+              <input name="title" type="text" class="ee-input" placeholder="e.g. QuantumHack 2027" required />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Tagline</label>
+              <input name="tagline" type="text" class="ee-input" placeholder="Short editorial subtitle" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Category</label>
+              <select name="category" class="ee-select" required>
+                {% for cat in categories %}
+                  <option value="{{ cat }}">{{ cat }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Event Type</label>
+              <input name="event_type" type="text" class="ee-input" value="Competition" required />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Event Date</label>
+              <input name="date" type="date" class="ee-input" required />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Time</label>
+              <input name="time" type="text" class="ee-input" value="10:00 AM - 04:00 PM" required />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Registration Deadline</label>
+              <input name="registration_deadline" type="date" class="ee-input" required />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Venue</label>
+              <input name="venue" type="text" class="ee-input" placeholder="Main Auditorium" required />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Total Seats</label>
+              <input name="capacity" type="number" min="1" max="10000" value="80" class="ee-input" required />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Cover Image</label>
+              <select name="image" class="ee-select">
+                <option value="">Auto by Category</option>
+                {% for cat, img_path in default_images.items() %}
+                  <option value="{{ img_path }}">{{ cat }} Cover</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Organizer</label>
+              <input name="organizer" type="text" class="ee-input" value="Campus Student Council" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Prizes / Recognition</label>
+              <input name="prizes" type="text" class="ee-input" value="Winner Trophy & Certificates" />
+            </div>
+            <div class="col-12">
+              <label class="form-label">Eligibility Criteria</label>
+              <input name="eligibility" type="text" class="ee-input" value="Open to all enrolled campus students." />
+            </div>
+            <div class="col-12">
+              <label class="form-label">Description</label>
+              <textarea name="description" rows="3" class="ee-textarea" placeholder="Detailed event overview (minimum 15 chars)..." required></textarea>
+            </div>
+            <div class="col-12">
+              <label class="form-label">Rules &amp; Instructions (one per line)</label>
+              <textarea name="rules" rows="3" class="ee-textarea" placeholder="Carry valid Student ID.&#10;Report 15 minutes early."></textarea>
+            </div>
+            <div class="col-12 d-flex gap-4">
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="registration_open" id="createRegOpen" checked />
+                <label class="form-check-label" for="createRegOpen">Open Registration Immediately</label>
+              </div>
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="featured" id="createFeatured" checked />
+                <label class="form-check-label" for="createFeatured">Feature on Home Page</label>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer ee-modal-footer">
+          <button type="button" class="btn-ee-secondary btn-ee-sm" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn-ee-primary btn-ee-sm">Create Event</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT EVENT MODAL -->
+<div class="modal fade" id="editEventModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content ee-modal">
+      <div class="modal-header ee-modal-header">
+        <h5 class="modal-title fw-bold text-uppercase">Edit Event</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form id="editEventForm" method="POST">
+        <div class="modal-body p-4">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">Event Title</label>
+              <input id="editTitle" name="title" type="text" class="ee-input" required />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Tagline</label>
+              <input id="editTagline" name="tagline" type="text" class="ee-input" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Category</label>
+              <select id="editCategory" name="category" class="ee-select" required>
+                {% for cat in categories %}
+                  <option value="{{ cat }}">{{ cat }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Event Type</label>
+              <input id="editEventType" name="event_type" type="text" class="ee-input" required />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Event Date</label>
+              <input id="editDate" name="date" type="date" class="ee-input" required />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Time</label>
+              <input id="editTime" name="time" type="text" class="ee-input" required />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Registration Deadline</label>
+              <input id="editDeadline" name="registration_deadline" type="date" class="ee-input" required />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Venue</label>
+              <input id="editVenue" name="venue" type="text" class="ee-input" required />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Capacity</label>
+              <input id="editCapacity" name="capacity" type="number" min="1" max="10000" class="ee-input" required />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Image Path</label>
+              <input id="editImage" name="image" type="text" class="ee-input" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Organizer</label>
+              <input id="editOrganizer" name="organizer" type="text" class="ee-input" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Organizer Email</label>
+              <input id="editOrganizerEmail" name="organizer_email" type="email" class="ee-input" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Prizes</label>
+              <input id="editPrizes" name="prizes" type="text" class="ee-input" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Eligibility</label>
+              <input id="editEligibility" name="eligibility" type="text" class="ee-input" />
+            </div>
+            <div class="col-12">
+              <label class="form-label">Description</label>
+              <textarea id="editDescription" name="description" rows="3" class="ee-textarea" required></textarea>
+            </div>
+            <div class="col-12">
+              <label class="form-label">Rules (one per line)</label>
+              <textarea id="editRules" name="rules" rows="3" class="ee-textarea"></textarea>
+            </div>
+            <div class="col-12 d-flex gap-4">
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="registration_open" id="editRegOpen" />
+                <label class="form-check-label" for="editRegOpen">Registration Open</label>
+              </div>
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="featured" id="editFeatured" />
+                <label class="form-check-label" for="editFeatured">Featured</label>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer ee-modal-footer">
+          <button type="button" class="btn-ee-secondary btn-ee-sm" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn-ee-primary btn-ee-sm">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- PARTICIPANTS LIST MODAL -->
+<div class="modal fade" id="participantsModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content ee-modal">
+      <div class="modal-header ee-modal-header">
+        <h5 class="modal-title fw-bold text-uppercase" id="participantsModalTitle">Event Participants</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-4" id="participantsModalBody"></div>
+      <div class="modal-footer ee-modal-footer">
+        <a id="participantsModalExportBtn" href="#" class="btn-ee-primary btn-ee-sm" data-no-transition="true">
+          <i data-lucide="download" width="14" height="14"></i>
+          <span>Export CSV</span>
+        </a>
+        <button type="button" class="btn-ee-secondary btn-ee-sm" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Embedded Analytics Data for Chart.js -->
+<script id="adminAnalyticsData" type="application/json">{{ analytics|tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

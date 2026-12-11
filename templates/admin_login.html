@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Administrator Login – EVENTEASE{% endblock %}
+
+{% block content %}
+<section class="min-vh-100 d-flex align-items-center pt-5 pb-5" style="padding-top: 112px !important;">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-md-8 col-lg-5">
+        <div class="ed-panel p-4 p-lg-5 reveal-section">
+          <div class="mb-4">
+            <div class="editorial-tag mb-3">
+              <span class="editorial-tag-dot"></span>
+              <span>Role-Protected Access</span>
+            </div>
+            <h1 class="h2 fw-bold text-uppercase mb-1">Admin Console</h1>
+            <p class="text-muted small mb-0">Sign in to manage campus events, categories, and CSV participant lists.</p>
+          </div>
+
+          <form method="POST" action="{{ url_for('auth.admin_login') }}" class="d-flex flex-column gap-3">
+            <div>
+              <label class="form-label" for="adminUser">Admin Username or Email</label>
+              <input
+                id="adminUser"
+                name="username"
+                type="text"
+                class="ee-input"
+                value="{{ username or '' }}"
+                placeholder="admin"
+                required
+              />
+            </div>
+
+            <div>
+              <label class="form-label" for="adminPass">Password</label>
+              <input
+                id="adminPass"
+                name="password"
+                type="password"
+                class="ee-input"
+                placeholder="Enter administrator password"
+                required
+              />
+            </div>
+
+            <button type="submit" class="btn-ee-primary w-100 mt-2 py-3">
+              <span>Access Admin Console</span>
+              <i data-lucide="arrow-up-right" width="16" height="16"></i>
+            </button>
+          </form>
+
+          <div class="p-3 border border-hairline mt-4 small" style="background: #080808;">
+            <div class="font-sub text-uppercase text-lime fw-bold mb-1" style="font-size: 0.68rem; letter-spacing: 0.08em;">Demo Admin Credentials</div>
+            <div class="text-muted">Username: <code>admin</code> &bull; Password: <code>Admin@123</code></div>
+          </div>
+
+          <div class="text-center mt-4 pt-3 border-top border-hairline small">
+            <a href="{{ url_for('auth.login') }}" class="text-muted">&larr; Back to Student Login</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

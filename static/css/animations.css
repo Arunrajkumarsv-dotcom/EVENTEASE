@@ -1,0 +1,131 @@
+/* ==========================================================================
+   EVENTEASE – Editorial Animations, Preloader, Clipping & Reduced Motion
+   ========================================================================== */
+
+/* Preloader Curtain */
+.ee-preloader {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  background: #080808;
+  transition: opacity 0.4s ease, visibility 0.4s ease;
+}
+
+.ee-preloader.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.preloader-wordmark {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 1.8rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #F4F2EA;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.preloader-bar-track {
+  width: 190px;
+  height: 2px;
+  background: #292929;
+  overflow: hidden;
+}
+
+.preloader-bar-fill {
+  height: 100%;
+  width: 45%;
+  background: #C7FF36;
+  animation: loadSlide 1s ease-in-out infinite;
+}
+
+@keyframes loadSlide {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(260%); }
+}
+
+/* Smooth Page Transition Curtain */
+.page-transition-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1900;
+  background: #080808;
+  border-top: 2px solid #C7FF36;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease;
+}
+
+.page-transition-overlay.active {
+  opacity: 1;
+}
+
+/* Kinetic Marquee */
+@keyframes marqueeScroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.animate-marquee {
+  display: inline-flex;
+  animation: marqueeScroll 28s linear infinite;
+}
+
+.hero-marquee-bar:hover .animate-marquee {
+  animation-play-state: paused;
+}
+
+/* Text Masking & Split Characters */
+.mask-wrap {
+  overflow: hidden;
+  display: block;
+}
+
+.hero-char {
+  display: inline-block;
+  will-change: transform, opacity;
+}
+
+.hero-word {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+/* Image Clip Reveal Base */
+.img-clip-reveal {
+  will-change: clip-path, transform;
+}
+
+/* Modal Entrance */
+.modal.fade .modal-dialog {
+  transform: translateY(18px);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+}
+
+.modal.show .modal-dialog {
+  transform: translateY(0);
+}
+
+/* Accessibility: Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .ee-preloader {
+    display: none !important;
+  }
+}

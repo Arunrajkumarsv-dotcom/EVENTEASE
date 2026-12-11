@@ -1,0 +1,503 @@
+{% extends "base.html" %}
+{% block title %}EVENTEASE – YOUR CAMPUS. YOUR MOMENT.{% endblock %}
+
+{% block content %}
+<!-- =========================================================
+     HERO SECTION – Full-Screen Asymmetric Editorial Composition
+     ========================================================= -->
+<section class="hero-editorial">
+  <div class="hero-bg-photo parallax-photo" style="background-image: url('{{ url_for('static', filename='images/hero_campus.png') }}');"></div>
+  <div class="hero-bg-vignette"></div>
+
+  <div class="container position-relative my-auto py-5" style="z-index: 2;">
+    <div class="row align-items-end g-5">
+      <!-- Left Editorial Typography Column -->
+      <div class="col-lg-7">
+        <div class="editorial-tag mb-4">
+          <span class="editorial-tag-dot"></span>
+          <span>Campus Edition &bull; 2026 / 2027</span>
+        </div>
+
+        <h1 class="hero-headline hero-split-text mb-4">
+          YOUR CAMPUS.<br />YOUR MOMENT.
+        </h1>
+
+        <div class="d-flex flex-column flex-md-row align-items-md-center gap-4 pt-2">
+          <p class="hero-lead mb-0 hero-subtitle-anim">
+            Discover experiences. Meet creators. Compete. Create memories.
+          </p>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center gap-3 mt-4 pt-2 hero-cta-anim">
+          <a href="{{ url_for('events.explore') }}" class="btn-ee-primary">
+            <span>Explore Events</span>
+            <i data-lucide="arrow-up-right" width="16" height="16"></i>
+          </a>
+          {% if is_student %}
+            <a href="{{ url_for('student.dashboard') }}" class="btn-ee-secondary">
+              <span>My Dashboard</span>
+            </a>
+          {% else %}
+            <a href="{{ url_for('auth.signup') }}" class="btn-ee-secondary">
+              <span>Join EventEase</span>
+            </a>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Right Floating Photography & Live Event Pass -->
+      <div class="col-lg-5">
+        {% if hero_cards|length > 0 %}
+          {% set lead = hero_cards[0] %}
+          <div class="hero-visual-frame hero-preview-anim">
+            <div class="hero-floating-index">NEXT UP // {{ lead.pretty_date }}</div>
+            <div class="hero-visual-media img-clip-reveal">
+              <img src="{{ lead.image }}" alt="{{ lead.title }}" />
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center pt-3 px-1">
+              <div>
+                <div class="font-sub text-uppercase text-lime" style="font-size: 0.7rem; letter-spacing: 0.1em;">{{ lead.category }}</div>
+                <div class="font-display fw-bold fs-4 text-uppercase">{{ lead.title }}</div>
+              </div>
+              <a href="{{ url_for('events.event_details', event_id=lead.id) }}" class="btn-ee-primary btn-ee-sm">
+                <span>View</span>
+                <i data-lucide="arrow-up-right" width="14" height="14"></i>
+              </a>
+            </div>
+
+            <!-- Floating Live Seat Ticket -->
+            <div class="hero-floating-ticket float-slow d-none d-md-block">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="font-sub text-uppercase text-lime" style="font-size: 0.66rem; letter-spacing: 0.12em;">Live Availability</span>
+                <span class="editorial-tag-dot"></span>
+              </div>
+              <div class="font-display fw-bold fs-4 text-bone">{{ lead.available_seats }} / {{ lead.capacity }} Seats</div>
+              <div class="small text-muted">{{ lead.venue }}</div>
+            </div>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Kinetic Marquee Strip -->
+  <div class="hero-marquee-bar">
+    <div class="animate-marquee">
+      <div class="hero-marquee-track pe-5">
+        <span><span class="text-lime">&#9632;</span> CODING COMPETITIONS</span>
+        <span><span class="text-lime">&#9632;</span> 24H HACKATHONS</span>
+        <span><span class="text-lime">&#9632;</span> TECHNICAL SYMPOSIUMS</span>
+        <span><span class="text-lime">&#9632;</span> CULTURAL FESTIVALS</span>
+        <span><span class="text-lime">&#9632;</span> HANDS-ON WORKSHOPS</span>
+        <span><span class="text-lime">&#9632;</span> AI SEMINARS</span>
+        <span><span class="text-lime">&#9632;</span> DESIGN &amp; PHOTOGRAPHY</span>
+        <span><span class="text-lime">&#9632;</span> ESPORTS ARENA</span>
+      </div>
+      <div class="hero-marquee-track pe-5" aria-hidden="true">
+        <span><span class="text-lime">&#9632;</span> CODING COMPETITIONS</span>
+        <span><span class="text-lime">&#9632;</span> 24H HACKATHONS</span>
+        <span><span class="text-lime">&#9632;</span> TECHNICAL SYMPOSIUMS</span>
+        <span><span class="text-lime">&#9632;</span> CULTURAL FESTIVALS</span>
+        <span><span class="text-lime">&#9632;</span> HANDS-ON WORKSHOPS</span>
+        <span><span class="text-lime">&#9632;</span> AI SEMINARS</span>
+        <span><span class="text-lime">&#9632;</span> DESIGN &amp; PHOTOGRAPHY</span>
+        <span><span class="text-lime">&#9632;</span> ESPORTS ARENA</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     1. OVERSIZED ANIMATED INTRODUCTION SECTION
+     ========================================================= -->
+<section class="py-5 overflow-hidden border-bottom border-hairline">
+  <div class="py-4">
+    <div class="scroll-linked-banner scroll-linked-type mb-4">
+      DISCOVER &bull; COMPETE &bull; CREATE &bull; EVENTEASE &bull;
+    </div>
+  </div>
+
+  <div class="container pb-5">
+    <div class="row g-4 align-items-end">
+      <div class="col-lg-8">
+        <div class="mask-wrap">
+          <h2 class="editorial-statement mask-reveal mb-0">
+            ONE STAGE FOR EVERY <span class="text-lime">CREATOR</span>, BUILDER, AND PERFORMER ON CAMPUS.
+          </h2>
+        </div>
+      </div>
+      <div class="col-lg-4 reveal-section">
+        <p class="text-muted mb-3">
+          From midnight hackathons and algorithmic arenas to twilight amphitheater concerts — reserve verified seats in seconds with zero double-booking.
+        </p>
+        <a href="{{ url_for('events.explore') }}" class="font-sub text-uppercase small text-lime fw-bold d-inline-flex align-items-center gap-2" style="letter-spacing: 0.1em;">
+          <span>Browse Full Calendar</span>
+          <i data-lucide="arrow-right" width="15" height="15"></i>
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     2. FEATURED EVENTS EDITORIAL SHOWCASE (Asymmetric Grid)
+     ========================================================= -->
+<section class="py-5 my-3">
+  <div class="container">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-5 reveal-section">
+      <div>
+        <div class="editorial-tag mb-3">
+          <span class="editorial-tag-dot"></span>
+          <span>01 // Curated Lineup</span>
+        </div>
+        <h2 class="display-5 fw-bold text-uppercase mb-0">Featured Experiences</h2>
+      </div>
+      <a href="{{ url_for('events.explore') }}" class="btn-ee-secondary btn-ee-sm">
+        <span>All Events ({{ stats.total_events }})</span>
+        <i data-lucide="arrow-up-right" width="15" height="15"></i>
+      </a>
+    </div>
+
+    <div class="row g-4 stagger-cards-grid">
+      {% for ev in featured_events %}
+        <div class="{% if loop.index0 == 0 %}col-lg-8{% elif loop.index0 == 1 %}col-lg-4{% else %}col-md-6 col-lg-4{% endif %} stagger-card">
+          <article class="event-card {% if loop.index0 == 0 %}explore-lead-card{% endif %}">
+            <div class="event-card-media img-clip-reveal">
+              <img src="{{ ev.image }}" alt="{{ ev.title }}" loading="lazy" />
+              <div class="event-card-badges">
+                <span class="pill-badge pill-category">{{ ev.category }}</span>
+                <span class="pill-badge pill-status-{{ ev.status_tone }}">{{ ev.status_label }}</span>
+              </div>
+              <div class="event-number-tag">0{{ loop.index }}</div>
+            </div>
+            <div class="event-card-body">
+              <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                <h3 class="h4 fw-bold text-uppercase mb-0">{{ ev.title }}</h3>
+                <span class="font-sub text-uppercase text-muted" style="font-size: 0.7rem; letter-spacing: 0.08em;">{{ ev.event_type }}</span>
+              </div>
+              <p class="text-muted small mb-3">{{ ev.tagline }}</p>
+
+              <div class="event-meta-row">
+                <i data-lucide="calendar" width="14" height="14" class="text-lime"></i>
+                <span>{{ ev.pretty_date }} &bull; {{ ev.time }}</span>
+              </div>
+              <div class="event-meta-row mb-3">
+                <i data-lucide="map-pin" width="14" height="14" class="text-lime"></i>
+                <span>{{ ev.venue }}</span>
+              </div>
+
+              <div class="mt-auto">
+                <div class="d-flex justify-content-between small mb-1">
+                  <span class="text-muted">Seats Remaining</span>
+                  <span class="fw-bold text-bone">{{ ev.available_seats }} / {{ ev.capacity }}</span>
+                </div>
+                <div class="seat-progress-track mb-3">
+                  <div class="seat-progress-fill" style="width: {{ ev.fill_percent }}%"></div>
+                </div>
+                <a href="{{ url_for('events.event_details', event_id=ev.id) }}" class="btn-ee-primary btn-ee-sm w-100">
+                  <span>View Details &amp; Register</span>
+                  <i data-lucide="arrow-up-right" width="14" height="14"></i>
+                </a>
+              </div>
+            </div>
+          </article>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     PINNED HORIZONTAL EVENT GALLERY SCROLLING
+     ========================================================= -->
+<section id="showcaseSection" class="py-5 border-top border-bottom border-hairline" style="background: #0D0D0D;">
+  <div class="container mb-4">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3">
+      <div>
+        <div class="editorial-tag mb-2">
+          <span class="editorial-tag-dot"></span>
+          <span>02 // Horizontal Reel</span>
+        </div>
+        <h2 class="display-6 fw-bold text-uppercase mb-0">Upcoming Semester Gallery</h2>
+      </div>
+      <span class="font-sub text-uppercase small text-muted d-none d-lg-inline-flex align-items-center gap-2" style="letter-spacing: 0.08em;">
+        <i data-lucide="move-horizontal" width="16" height="16" class="text-lime"></i>
+        <span>Scroll to glide gallery</span>
+      </span>
+    </div>
+  </div>
+
+  <div class="container-fluid px-lg-5">
+    <div id="showcaseWrapper" class="showcase-wrapper">
+      <div id="showcaseTrack" class="showcase-track">
+        {% for ev in showcase_events %}
+          <div class="showcase-item">
+            <a href="{{ url_for('events.event_details', event_id=ev.id) }}" class="event-card d-block">
+              <div class="event-card-media" style="height: 220px;">
+                <img src="{{ ev.image }}" alt="{{ ev.title }}" loading="lazy" />
+                <div class="event-card-badges">
+                  <span class="pill-badge pill-category">{{ ev.category }}</span>
+                  <span class="pill-badge pill-status-{{ ev.status_tone }}">{{ ev.available_seats }} seats</span>
+                </div>
+                <div class="event-number-tag">0{{ loop.index }}</div>
+              </div>
+              <div class="event-card-body">
+                <h3 class="h5 fw-bold text-uppercase mb-1">{{ ev.title }}</h3>
+                <p class="small text-muted mb-2">{{ ev.pretty_date }} &bull; {{ ev.venue }}</p>
+                <span class="font-sub text-uppercase text-lime fw-bold d-inline-flex align-items-center gap-1" style="font-size: 0.72rem; letter-spacing: 0.08em;">
+                  <span>Open Event Sheet</span>
+                  <i data-lucide="arrow-up-right" width="14" height="14"></i>
+                </span>
+              </div>
+            </a>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     3. UNCONVENTIONAL EVENT CATEGORY INDEX SECTION
+     ========================================================= -->
+<section id="categories" class="py-5 my-4">
+  <div class="container">
+    <div class="row align-items-end g-4 mb-5 reveal-section">
+      <div class="col-lg-7">
+        <div class="editorial-tag mb-3">
+          <span class="editorial-tag-dot"></span>
+          <span>03 // Disciplines</span>
+        </div>
+        <h2 class="display-5 fw-bold text-uppercase mb-0">Explore By Category</h2>
+      </div>
+      <div class="col-lg-5 text-lg-end">
+        <p class="text-muted small mb-0">
+          Dynamically indexed from <code>MongoDB</code> with live event counts.
+        </p>
+      </div>
+    </div>
+
+    <div>
+      {% for cat in category_cards %}
+        <a href="{{ url_for('events.explore', category=cat.name) }}" class="category-index-row">
+          <div class="d-flex align-items-center gap-4">
+            <span class="category-index-num">{{ '%02d' % loop.index }}</span>
+            <div>
+              <div class="category-index-title">{{ cat.name }}</div>
+              <div class="small text-muted">{{ cat.desc }}</div>
+            </div>
+          </div>
+          <div class="d-flex align-items-center gap-3 ms-auto">
+            <span class="pill-badge pill-category">{{ cat.count }} Event{{ '' if cat.count == 1 else 's' }}</span>
+            <span class="btn-ee-secondary btn-ee-sm">
+              <i data-lucide="arrow-up-right" width="15" height="15"></i>
+            </span>
+          </div>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     4. EDITORIAL STATISTICS SECTION (Calculated from JSON)
+     ========================================================= -->
+<section id="editorialStatsSection" class="py-5 border-top border-bottom border-hairline">
+  <div class="container py-4">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-5 reveal-section">
+      <div>
+        <div class="editorial-tag mb-3">
+          <span class="editorial-tag-dot"></span>
+          <span>04 // Live Telemetry</span>
+        </div>
+        <h2 class="display-6 fw-bold text-uppercase mb-0">Campus Pulse In Numbers</h2>
+      </div>
+      <span class="small text-muted">Computed live from MongoDB Atlas</span>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-6 col-lg-3">
+        <div class="stat-card h-100">
+          <div class="font-sub text-uppercase small text-muted mb-3" style="letter-spacing: 0.08em;">Total Events</div>
+          <div class="stat-value" data-counter="{{ stats.total_events }}">0</div>
+          <div class="small text-muted mt-2">Across {{ stats.categories_count }} categories</div>
+        </div>
+      </div>
+
+      <div class="col-6 col-lg-3">
+        <div class="stat-card h-100">
+          <div class="font-sub text-uppercase small text-muted mb-3" style="letter-spacing: 0.08em;">Registered Students</div>
+          <div class="stat-value" data-counter="{{ stats.total_students }}">0</div>
+          <div class="small text-muted mt-2">Verified campus accounts</div>
+        </div>
+      </div>
+
+      <div class="col-6 col-lg-3">
+        <div class="stat-card h-100">
+          <div class="font-sub text-uppercase small text-muted mb-3" style="letter-spacing: 0.08em;">Upcoming Events</div>
+          <div class="stat-value" data-counter="{{ stats.upcoming_events }}">0</div>
+          <div class="small text-muted mt-2">Open for registration</div>
+        </div>
+      </div>
+
+      <div class="col-6 col-lg-3">
+        <div class="stat-card h-100">
+          <div class="font-sub text-uppercase small text-muted mb-3" style="letter-spacing: 0.08em;">Confirmed Passes</div>
+          <div class="stat-value" data-counter="{{ stats.successful_registrations }}">0</div>
+          <div class="small text-muted mt-2">Atomic seat bookings</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     5. CREATIVE WHY EVENTEASE SECTION
+     ========================================================= -->
+<section id="about" class="py-5 my-4">
+  <div class="container py-3">
+    <div class="row g-5">
+      <div class="col-lg-5">
+        <div class="sticky-top" style="top: 110px;">
+          <div class="editorial-tag mb-3">
+            <span class="editorial-tag-dot"></span>
+            <span>05 // Architecture</span>
+          </div>
+          <h2 class="display-5 fw-bold text-uppercase mb-3">Built For Speed. Engineered In Python.</h2>
+          <p class="text-muted mb-4">
+            EventEase replaces fragmented campus spreadsheets with MongoDB Atlas persistence, atomic seat locking to prevent double-booking, and role-protected dashboards.
+          </p>
+          <a href="{{ url_for('auth.signup') if not is_student else url_for('student.dashboard') }}" class="btn-ee-primary">
+            <span>{{ 'Open Student Dashboard' if is_student else 'Create Student Profile' }}</span>
+            <i data-lucide="arrow-up-right" width="16" height="16"></i>
+          </a>
+        </div>
+      </div>
+
+      <div class="col-lg-7">
+        <div class="d-flex flex-column gap-3 reveal-section">
+          <div class="ed-panel ed-panel-hover p-4">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="font-sub text-lime small fw-bold">01 // INSTANT PASSES</span>
+              <i data-lucide="zap" width="18" height="18" class="text-lime"></i>
+            </div>
+            <h3 class="h5 fw-bold text-uppercase mb-2">Easy Event Registration</h3>
+            <p class="small text-muted mb-0">One-click registration with automatic duplicate detection and unique <code>REG-YYYYMMDD-XXXX</code> IDs.</p>
+          </div>
+
+          <div class="ed-panel ed-panel-hover p-4">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="font-sub text-lime small fw-bold">02 // CONCURRENCY SAFE</span>
+              <i data-lucide="lock" width="18" height="18" class="text-lime"></i>
+            </div>
+            <h3 class="h5 fw-bold text-uppercase mb-2">Real-Time Seat Availability</h3>
+            <p class="small text-muted mb-0">Atomic MongoDB <code>$inc</code> updates paired with unique indexes eliminate race conditions and overbooking.</p>
+          </div>
+
+          <div class="ed-panel ed-panel-hover p-4">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="font-sub text-lime small fw-bold">03 // CURATED DISCOVERY</span>
+              <i data-lucide="layers" width="18" height="18" class="text-lime"></i>
+            </div>
+            <h3 class="h5 fw-bold text-uppercase mb-2">Multiple Event Categories</h3>
+            <p class="small text-muted mb-0">Live search, category filtering, date windows, and Grid/List editorial discovery across 8 disciplines.</p>
+          </div>
+
+          <div class="ed-panel ed-panel-hover p-4">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="font-sub text-lime small fw-bold">04 // STUDENT WORKSPACE</span>
+              <i data-lucide="user-check" width="18" height="18" class="text-lime"></i>
+            </div>
+            <h3 class="h5 fw-bold text-uppercase mb-2">Personal Student Dashboard</h3>
+            <p class="small text-muted mb-0">Track upcoming passes, completed history, and cancel spots cleanly with automatic seat release.</p>
+          </div>
+
+          <div class="ed-panel ed-panel-hover p-4">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="font-sub text-lime small fw-bold">05 // ORGANIZER CONSOLE</span>
+              <i data-lucide="download" width="18" height="18" class="text-lime"></i>
+            </div>
+            <h3 class="h5 fw-bold text-uppercase mb-2">Simple Event Management &amp; CSV Export</h3>
+            <p class="small text-muted mb-0">Full event CRUD, Chart.js analytics, activity audit trails, and instant <code>csv.DictWriter</code> participant exports.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     6. BOLD FINAL CALL-TO-ACTION + CONTACT SECTION
+     ========================================================= -->
+<section class="py-5 border-top border-hairline" style="background: var(--accent-lime); color: #080808;">
+  <div class="container py-4 reveal-section">
+    <div class="row align-items-center g-4">
+      <div class="col-lg-8">
+        <div class="font-sub text-uppercase fw-bold small mb-2" style="letter-spacing: 0.12em;">Ready To Join The Lineup?</div>
+        <h2 class="display-4 fw-bold text-uppercase mb-0" style="color: #080808;">Claim Your Seat Before Deadlines Lock.</h2>
+      </div>
+      <div class="col-lg-4 text-lg-end">
+        <a href="{{ url_for('events.explore') }}" class="btn btn-dark btn-lg rounded-1 px-4 py-3 font-sub text-uppercase fw-bold" style="font-size: 0.85rem; letter-spacing: 0.08em;">
+          <span>Explore All Events</span>
+          <i data-lucide="arrow-up-right" width="17" height="17"></i>
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="contact" class="py-5 my-4 reveal-section">
+  <div class="container py-3">
+    <div class="row g-4 align-items-stretch">
+      <div class="col-lg-5">
+        <div class="ed-panel p-4 p-lg-5 h-100 d-flex flex-column justify-content-between">
+          <div>
+            <div class="editorial-tag mb-3">
+              <span class="editorial-tag-dot"></span>
+              <span>06 // Campus Contact</span>
+            </div>
+            <h2 class="h2 fw-bold text-uppercase mb-3">Host Or Pitch A Campus Event</h2>
+            <p class="text-muted small mb-4">
+              Inquiries sent here are persisted directly in MongoDB Atlas and logged in the audit trail.
+            </p>
+          </div>
+          <div class="border-top border-hairline pt-3 small text-muted">
+            <div class="text-bone fw-semibold">Student Activity Hub, Block A</div>
+            <div>events@eventease.edu &bull; Mon–Sat, 9 AM – 6 PM</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-7">
+        <div class="ed-panel p-4 p-lg-5 h-100">
+          <form action="{{ url_for('events.contact') }}" method="POST" class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label" for="contactName">Your Name</label>
+              <input id="contactName" name="name" type="text" class="ee-input" placeholder="Aarav Mehta" required />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="contactEmail">College Email</label>
+              <input id="contactEmail" name="email" type="email" class="ee-input" placeholder="aarav@campus.edu" required />
+            </div>
+            <div class="col-12">
+              <label class="form-label" for="contactSubject">Subject</label>
+              <input id="contactSubject" name="subject" type="text" class="ee-input" placeholder="Club Event Listing Request" required />
+            </div>
+            <div class="col-12">
+              <label class="form-label" for="contactMessage">Message</label>
+              <textarea id="contactMessage" name="message" rows="4" class="ee-textarea" placeholder="Tell us about your event or inquiry..." required></textarea>
+            </div>
+            <div class="col-12">
+              <button type="submit" class="btn-ee-primary">
+                <span>Send Inquiry</span>
+                <i data-lucide="send" width="15" height="15"></i>
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

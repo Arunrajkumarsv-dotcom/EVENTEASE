@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Student Login – EVENTEASE{% endblock %}
+
+{% block content %}
+<section class="min-vh-100 d-flex align-items-center pt-5 pb-5" style="padding-top: 112px !important;">
+  <div class="container">
+    <div class="row g-0 border border-hairline ed-panel overflow-hidden reveal-section">
+      <!-- Left Editorial Poster Panel -->
+      <div class="col-lg-5 p-4 p-lg-5 d-none d-lg-flex flex-column justify-content-between border-end border-hairline" style="background: #080808;">
+        <div>
+          <div class="editorial-tag mb-4">
+            <span class="editorial-tag-dot"></span>
+            <span>Student Access</span>
+          </div>
+          <h1 class="display-4 fw-bold text-uppercase mb-3" style="line-height: 0.95;">
+            YOUR PASS.<br /><span class="text-lime">YOUR STAGE.</span>
+          </h1>
+          <p class="text-muted">
+            Sign in with your verified Student ID or college email to book seats, manage registrations, and track upcoming campus events.
+          </p>
+        </div>
+
+        <div class="p-3 border border-hairline small" style="background: #111111;">
+          <div class="font-sub text-uppercase text-lime fw-bold mb-1" style="font-size: 0.7rem; letter-spacing: 0.1em;">Demo Student Account</div>
+          <div class="text-bone">ID / Email: <code>STU2026001</code> or <code>arun@campus.edu</code></div>
+          <div class="text-muted mt-1">Password: <code>Student@123</code></div>
+        </div>
+      </div>
+
+      <!-- Right Login Form -->
+      <div class="col-lg-7 p-4 p-lg-5">
+        <div class="mb-4">
+          <div class="font-sub text-uppercase text-lime small mb-2" style="letter-spacing: 0.1em;">Portal // 01</div>
+          <h2 class="h2 fw-bold text-uppercase mb-1">Student Sign In</h2>
+          <p class="text-muted small mb-0">Enter your campus credentials below.</p>
+        </div>
+
+        <form method="POST" action="{{ url_for('auth.login', next=request.args.get('next')) }}" class="d-flex flex-column gap-3">
+          <div>
+            <label class="form-label" for="loginIdentifier">Student ID or College Email</label>
+            <input
+              id="loginIdentifier"
+              name="identifier"
+              type="text"
+              class="ee-input"
+              value="{{ identifier or '' }}"
+              placeholder="STU2026001 or arun@campus.edu"
+              required
+            />
+          </div>
+
+          <div>
+            <label class="form-label" for="loginPassword">Password</label>
+            <input
+              id="loginPassword"
+              name="password"
+              type="password"
+              class="ee-input"
+              placeholder="Enter your password"
+              required
+            />
+          </div>
+
+          <button type="submit" class="btn-ee-primary w-100 mt-2 py-3">
+            <span>Enter Dashboard</span>
+            <i data-lucide="arrow-up-right" width="16" height="16"></i>
+          </button>
+        </form>
+
+        <div class="p-3 border border-hairline mt-4 small d-lg-none" style="background: #080808;">
+          <div class="font-sub text-uppercase text-lime fw-bold mb-1" style="font-size: 0.68rem;">Demo Student</div>
+          <div class="text-muted"><code>STU2026001</code> / <code>Student@123</code></div>
+        </div>
+
+        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 mt-4 pt-3 border-top border-hairline small">
+          <span class="text-muted">New on campus? <a href="{{ url_for('auth.signup') }}" class="text-lime fw-semibold">Create Account</a></span>
+          <a href="{{ url_for('auth.admin_login') }}" class="text-muted">Admin Portal &rarr;</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Student Sign Up – EVENTEASE{% endblock %}
+
+{% block content %}
+<section class="min-vh-100 d-flex align-items-center pt-5 pb-5" style="padding-top: 112px !important;">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-lg-9">
+        <div class="ed-panel p-4 p-lg-5 reveal-section">
+          <div class="row g-4 align-items-end pb-4 mb-4 border-bottom border-hairline">
+            <div class="col-md-8">
+              <div class="editorial-tag mb-3">
+                <span class="editorial-tag-dot"></span>
+                <span>Student Onboarding</span>
+              </div>
+              <h1 class="display-6 fw-bold text-uppercase mb-0">Join EVENTEASE</h1>
+            </div>
+            <div class="col-md-4 text-md-end small text-muted">
+              Already registered? <a href="{{ url_for('auth.login') }}" class="text-lime fw-semibold">Sign in</a>
+            </div>
+          </div>
+
+          <form method="POST" action="{{ url_for('auth.signup') }}" class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label" for="signupName">Full Name</label>
+              <input id="signupName" name="full_name" type="text" class="ee-input" value="{{ form_data.get('full_name', '') }}" placeholder="Priya Krishnan" required />
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label" for="signupStudentId">Student ID</label>
+              <input id="signupStudentId" name="student_id" type="text" class="ee-input" value="{{ form_data.get('student_id', '') }}" placeholder="STU2026105" required />
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label" for="signupEmail">College Email</label>
+              <input id="signupEmail" name="email" type="email" class="ee-input" value="{{ form_data.get('email', '') }}" placeholder="priya@campus.edu" required />
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label" for="signupPhone">Phone Number</label>
+              <input id="signupPhone" name="phone" type="tel" class="ee-input" value="{{ form_data.get('phone', '') }}" placeholder="+91 98765 00000" required />
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label" for="signupDept">Department</label>
+              <select id="signupDept" name="department" class="ee-select" required>
+                <option value="">Select Department</option>
+                {% for dept in departments %}
+                  <option value="{{ dept }}" {% if form_data.get('department') == dept %}selected{% endif %}>{{ dept }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label" for="signupYear">Year of Study</label>
+              <select id="signupYear" name="year" class="ee-select" required>
+                <option value="">Select Year</option>
+                {% for yr in years %}
+                  <option value="{{ yr }}" {% if form_data.get('year') == yr %}selected{% endif %}>{{ yr }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label" for="signupPassword">Password</label>
+              <input id="signupPassword" name="password" type="password" class="ee-input" placeholder="Minimum 6 characters" minlength="6" required />
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label" for="signupConfirm">Confirm Password</label>
+              <input id="signupConfirm" name="confirm_password" type="password" class="ee-input" placeholder="Re-enter password" minlength="6" required />
+            </div>
+
+            <div class="col-12 mt-4">
+              <button type="submit" class="btn-ee-primary w-100 py-3">
+                <span>Create Student Account</span>
+                <i data-lucide="arrow-up-right" width="16" height="16"></i>
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

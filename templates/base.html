@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}EVENTEASE – YOUR CAMPUS. YOUR MOMENT.{% endblock %}</title>
+  <meta name="description" content="EventEase – Discover experiences, meet creators, compete, and create unforgettable campus memories." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23080808'/%3E%3Crect x='6' y='6' width='20' height='20' fill='%23C7FF36'/%3E%3C/svg%3E" />
+
+  <!-- Editorial Typography: Space Grotesk, Sora, Manrope -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Sora:wght@500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+
+  <!-- Bootstrap 5.3 CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+
+  <!-- EventEase Editorial Styles -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/animations.css') }}" />
+  {% block head_extra %}{% endblock %}
+</head>
+<body>
+  <div class="bg-editorial-grid" aria-hidden="true"></div>
+
+  <!-- Preloader Curtain -->
+  <div id="eePreloader" class="ee-preloader" aria-hidden="true">
+    <div class="preloader-wordmark">
+      <span class="brand-mark-square"></span>
+      <span>EVENTEASE</span>
+    </div>
+    <div class="preloader-bar-track">
+      <div class="preloader-bar-fill"></div>
+    </div>
+  </div>
+
+  <!-- Smooth Page Transition Overlay -->
+  <div id="pageTransitionOverlay" class="page-transition-overlay" aria-hidden="true"></div>
+
+  <!-- Navigation Bar -->
+  <header id="eeNavbar" class="ee-navbar">
+    <div class="container">
+      <nav class="navbar navbar-expand-lg p-0">
+        <a class="brand-mark" href="{{ url_for('events.home') }}">
+          <span class="brand-mark-square"></span>
+          <span>EVENTEASE</span>
+        </a>
+
+        <button
+          class="navbar-toggler border border-secondary text-white rounded-0"
+          type="button"
+          data-bs-toggle="collapse"
+          data-bs-target="#eeNavCollapse"
+          aria-controls="eeNavCollapse"
+          aria-expanded="false"
+          aria-label="Toggle navigation"
+        >
+          <i data-lucide="menu" width="22" height="22"></i>
+        </button>
+
+        <div class="collapse navbar-collapse" id="eeNavCollapse">
+          <ul class="navbar-nav mx-auto align-items-lg-center gap-lg-1 mt-3 mt-lg-0">
+            <li class="nav-item">
+              <a class="ee-nav-link {% if request.endpoint == 'events.home' %}active{% endif %}" href="{{ url_for('events.home') }}">Home</a>
+            </li>
+            <li class="nav-item">
+              <a class="ee-nav-link {% if request.endpoint == 'events.explore' %}active{% endif %}" href="{{ url_for('events.explore') }}">Explore Events</a>
+            </li>
+            <li class="nav-item">
+              <a class="ee-nav-link" href="{{ url_for('events.home') }}#categories">Categories</a>
+            </li>
+            <li class="nav-item">
+              <a class="ee-nav-link" href="{{ url_for('events.home') }}#about">About</a>
+            </li>
+            <li class="nav-item">
+              <a class="ee-nav-link" href="{{ url_for('events.home') }}#contact">Contact</a>
+            </li>
+          </ul>
+
+          <div class="d-flex flex-wrap align-items-center gap-2 mt-3 mt-lg-0">
+            {% if is_student %}
+              <a href="{{ url_for('student.dashboard') }}" class="btn-ee-secondary btn-ee-sm">
+                <i data-lucide="layout-dashboard" width="15" height="15"></i>
+                <span>Dashboard</span>
+              </a>
+              <a href="{{ url_for('auth.logout') }}" class="btn-ee-primary btn-ee-sm">
+                <i data-lucide="log-out" width="15" height="15"></i>
+                <span>Logout</span>
+              </a>
+            {% elif is_admin %}
+              <a href="{{ url_for('admin.dashboard') }}" class="btn-ee-secondary btn-ee-sm">
+                <i data-lucide="shield-check" width="15" height="15"></i>
+                <span>Admin Console</span>
+              </a>
+              <a href="{{ url_for('auth.logout') }}" class="btn-ee-primary btn-ee-sm">
+                <i data-lucide="log-out" width="15" height="15"></i>
+                <span>Logout</span>
+              </a>
+            {% else %}
+              <a href="{{ url_for('auth.login') }}" class="btn-ee-secondary btn-ee-sm">
+                <span>Login</span>
+              </a>
+              <a href="{{ url_for('auth.signup') }}" class="btn-ee-primary btn-ee-sm">
+                <span>Sign Up</span>
+                <i data-lucide="arrow-up-right" width="15" height="15"></i>
+              </a>
+            {% endif %}
+          </div>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Flash Notification Toasts -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="ee-toast-stack" role="status" aria-live="polite">
+        {% for category, msg in messages %}
+          <div class="ee-alert ee-alert-{{ category }}" data-auto-dismiss="true">
+            <div class="d-flex align-items-start gap-2">
+              <i data-lucide="{% if category == 'success' %}check-circle-2{% elif category == 'danger' %}alert-octagon{% elif category == 'warning' %}alert-triangle{% else %}info{% endif %}" width="18" height="18" class="mt-1 flex-shrink-0"></i>
+              <span>{{ msg }}</span>
+            </div>
+            <button type="button" class="btn-close btn-close-white btn-sm" onclick="this.parentElement.remove()" aria-label="Close"></button>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <!-- Main Page Content -->
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Confirmation Dialog Modal -->
+  <div class="modal fade" id="eeConfirmModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content ee-modal">
+        <div class="modal-header ee-modal-header">
+          <h5 class="modal-title fw-bold d-flex align-items-center gap-2 text-uppercase" id="eeConfirmTitle">
+            <i data-lucide="alert-triangle" width="18" height="18" class="text-warning"></i>
+            <span>Confirm Action</span>
+          </h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-4">
+          <p id="eeConfirmMessage" class="text-muted mb-0">Are you sure you want to continue?</p>
+        </div>
+        <div class="modal-footer ee-modal-footer">
+          <button type="button" class="btn-ee-secondary btn-ee-sm" data-bs-dismiss="modal">Keep It</button>
+          <button type="button" id="eeConfirmProceedBtn" class="btn-ee-danger">Yes, Proceed</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Artistic Editorial Footer -->
+  <footer class="ee-footer">
+    <div class="container">
+      <div class="footer-giant-wordmark footer-reveal">EVENTEASE</div>
+
+      <div class="row g-4 pb-5">
+        <div class="col-lg-4 footer-reveal">
+          <div class="editorial-tag mb-3">
+            <span class="editorial-tag-dot"></span>
+            <span>Your Campus. Your Moment.</span>
+          </div>
+          <p class="text-muted small mb-4" style="max-width: 340px;">
+            An editorial campus event discovery &amp; registration platform powered by Python, Flask, and MongoDB Atlas.
+          </p>
+          <div class="d-flex gap-2">
+            <a href="{{ url_for('events.explore') }}" class="btn-ee-secondary btn-ee-sm">Explore</a>
+            <a href="{{ url_for('auth.admin_login') }}" class="btn-ee-secondary btn-ee-sm">Admin</a>
+          </div>
+        </div>
+
+        <div class="col-6 col-lg-2 footer-reveal">
+          <h6 class="font-sub text-uppercase small text-lime mb-3" style="letter-spacing: 0.1em;">Index</h6>
+          <ul class="list-unstyled d-flex flex-column gap-2">
+            <li><a class="footer-link" href="{{ url_for('events.home') }}">Home</a></li>
+            <li><a class="footer-link" href="{{ url_for('events.explore') }}">Explore Events</a></li>
+            <li><a class="footer-link" href="{{ url_for('events.home') }}#categories">Categories</a></li>
+            <li><a class="footer-link" href="{{ url_for('events.home') }}#about">Why EventEase</a></li>
+          </ul>
+        </div>
+
+        <div class="col-6 col-lg-3 footer-reveal">
+          <h6 class="font-sub text-uppercase small text-lime mb-3" style="letter-spacing: 0.1em;">Portals</h6>
+          <ul class="list-unstyled d-flex flex-column gap-2">
+            <li><a class="footer-link" href="{{ url_for('auth.login') }}">Student Login</a></li>
+            <li><a class="footer-link" href="{{ url_for('auth.signup') }}">Student Sign Up</a></li>
+            <li><a class="footer-link" href="{{ url_for('student.dashboard') }}">Student Dashboard</a></li>
+            <li><a class="footer-link" href="{{ url_for('auth.admin_login') }}">Administrator Portal</a></li>
+          </ul>
+        </div>
+
+        <div class="col-lg-3 footer-reveal">
+          <h6 class="font-sub text-uppercase small text-lime mb-3" style="letter-spacing: 0.1em;">Campus Desk</h6>
+          <ul class="list-unstyled d-flex flex-column gap-2 small text-muted">
+            <li>Student Activity Hub, Block A</li>
+            <li>events@eventease.edu</li>
+            <li>+91 (080) 4120-8899</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="pt-4 border-top border-hairline d-flex flex-column flex-md-row justify-content-between align-items-center gap-2 small text-muted">
+        <span>&copy; 2026 EVENTEASE — PYTHON &amp; FLASK EDITION</span>
+        <span class="font-sub text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.08em;">MONGODB ATLAS &bull; FLASK &bull; VERCEL</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Bootstrap 5.3 JS Bundle -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+  <!-- GSAP & ScrollTrigger -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+
+  <!-- EventEase Scripts -->
+  <script src="{{ url_for('static', filename='js/animations.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

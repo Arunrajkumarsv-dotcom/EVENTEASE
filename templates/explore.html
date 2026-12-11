@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% block title %}Explore Events – EVENTEASE{% endblock %}
+
+{% block content %}
+<section class="pt-5 mt-5 pb-5">
+  <div class="container pt-4">
+    <!-- Oversized Editorial Header -->
+    <div class="row align-items-end g-4 pb-4 mb-4 border-bottom border-hairline reveal-section">
+      <div class="col-lg-8">
+        <div class="editorial-tag mb-3">
+          <span class="editorial-tag-dot"></span>
+          <span>Event Directory // Live Index</span>
+        </div>
+        <h1 class="display-3 fw-bold text-uppercase mb-0" style="line-height: 0.95;">Explore Campus Events</h1>
+      </div>
+      <div class="col-lg-4 d-flex flex-wrap justify-content-lg-end align-items-center gap-2">
+        <span id="exploreResultCount" class="pill-badge pill-category me-2">{{ events|length }} event{{ '' if events|length == 1 else 's' }}</span>
+        <button id="gridViewBtn" type="button" class="btn-ee-primary btn-ee-sm" title="Grid View">
+          <i data-lucide="layout-grid" width="15" height="15"></i>
+          <span>Grid</span>
+        </button>
+        <button id="listViewBtn" type="button" class="btn-ee-secondary btn-ee-sm" title="List View">
+          <i data-lucide="list" width="15" height="15"></i>
+          <span>List</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Editorial Filter Toolbar -->
+    <div class="ed-panel p-3 p-md-4 mb-5 reveal-section">
+      <form method="GET" action="{{ url_for('events.explore') }}" class="row g-3 align-items-end">
+        <div class="col-lg-4">
+          <label class="form-label" for="filterSearch">Search Events</label>
+          <input
+            id="filterSearch"
+            name="q"
+            type="text"
+            class="ee-input"
+            value="{{ filters.q }}"
+            placeholder="Title, venue, club, or keyword..."
+          />
+        </div>
+
+        <div class="col-sm-6 col-lg-2">
+          <label class="form-label" for="filterCategory">Category</label>
+          <select id="filterCategory" name="category" class="ee-select">
+            <option value="all" {% if filters.category == 'all' %}selected{% endif %}>All Categories</option>
+            {% for cat in categories %}
+              <option value="{{ cat }}" {% if filters.category|lower == cat|lower %}selected{% endif %}>{{ cat }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="col-sm-6 col-lg-2">
+          <label class="form-label" for="filterDate">Date Window</label>
+          <select id="filterDate" name="date" class="ee-select">
+            <option value="all" {% if filters.date == 'all' %}selected{% endif %}>All Dates</option>
+            <option value="upcoming" {% if filters.date == 'upcoming' %}selected{% endif %}>Upcoming Only</option>
+            <option value="this_month" {% if filters.date == 'this_month' %}selected{% endif %}>Next 30 Days</option>
+            <option value="past" {% if filters.date == 'past' %}selected{% endif %}>Past / Completed</option>
+          </select>
+        </div>
+
+        <div class="col-sm-6 col-lg-2">
+          <label class="form-label" for="filterType">Event Type</label>
+          <select id="filterType" name="type" class="ee-select">
+            <option value="all" {% if filters.type == 'all' %}selected{% endif %}>All Types</option>
+            {% for et in event_types %}
+              <option value="{{ et }}" {% if filters.type|lower == et|lower %}selected{% endif %}>{{ et }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="col-sm-6 col-lg-2">
+          <label class="form-label" for="filterSort">Sort By</label>
+          <select id="filterSort" name="sort" class="ee-select">
+            <option value="upcoming" {% if filters.sort == 'upcoming' %}selected{% endif %}>Upcoming Date</option>
+            <option value="popular" {% if filters.sort == 'popular' %}selected{% endif %}>Most Popular</option>
+            <option value="seats" {% if filters.sort == 'seats' %}selected{% endif %}>Most Seats Left</option>
+          </select>
+        </div>
+
+        <div class="col-12 d-flex justify-content-end gap-2">
+          <button id="resetFiltersBtn" type="button" class="btn-ee-secondary btn-ee-sm">
+            <i data-lucide="rotate-ccw" width="14" height="14"></i>
+            <span>Reset Filters</span>
+          </button>
+          <noscript>
+            <button type="submit" class="btn-ee-primary btn-ee-sm">Apply</button>
+          </noscript>
+        </div>
+      </form>
+    </div>
+
+    <!-- Asymmetric Editorial Event Grid -->
+    <div id="exploreEventsGrid" class="row g-4 events-grid stagger-cards-grid">
+      {% if events %}
+        {% for ev in events %}
+          <div class="{% if loop.index0 == 0 and events|length > 2 %}col-lg-8{% elif loop.index0 == 1 and events|length > 2 %}col-lg-4{% else %}col-md-6 col-lg-4{% endif %} stagger-card">
+            <article class="event-card {% if loop.index0 == 0 and events|length > 2 %}explore-lead-card{% endif %}">
+              <div class="event-card-media img-clip-reveal">
+                <img src="{{ ev.image }}" alt="{{ ev.title }}" loading="lazy" />
+                <div class="event-card-badges">
+                  <span class="pill-badge pill-category">{{ ev.category }}</span>
+                  <span class="pill-badge pill-status-{{ ev.status_tone }}">{{ ev.status_label }}</span>
+                </div>
+                <div class="event-number-tag">{{ '%02d' % loop.index }}</div>
+              </div>
+
+              <div class="event-card-body">
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                  <h2 class="h4 fw-bold text-uppercase mb-0">{{ ev.title }}</h2>
+                  <span class="font-sub text-uppercase text-lime" style="font-size: 0.68rem; letter-spacing: 0.08em;">{{ ev.pretty_date }}</span>
+                </div>
+                <p class="text-muted small mb-3">{{ ev.tagline }}</p>
+
+                <div class="event-meta-row">
+                  <i data-lucide="clock" width="14" height="14" class="text-lime"></i>
+                  <span>{{ ev.time }}</span>
+                </div>
+                <div class="event-meta-row mb-3">
+                  <i data-lucide="map-pin" width="14" height="14" class="text-lime"></i>
+                  <span>{{ ev.venue }}</span>
+                </div>
+
+                <div class="mt-auto">
+                  <div class="d-flex justify-content-between small mb-1">
+                    <span class="text-muted">Capacity Status</span>
+                    <span class="fw-bold text-bone">{{ ev.available_seats }} / {{ ev.capacity }} left</span>
+                  </div>
+                  <div class="seat-progress-track mb-3">
+                    <div class="seat-progress-fill" style="width: {{ ev.fill_percent }}%"></div>
+                  </div>
+                  <a href="{{ url_for('events.event_details', event_id=ev.id) }}" class="btn-ee-primary btn-ee-sm w-100">
+                    <span>
+                      {% if ev.is_registered %}
+                        Registered &bull; View Pass
+                      {% elif ev.can_register %}
+                        View &amp; Register
+                      {% else %}
+                        {{ ev.status_label }}
+                      {% endif %}
+                    </span>
+                    <i data-lucide="arrow-up-right" width="14" height="14"></i>
+                  </a>
+                </div>
+              </div>
+            </article>
+          </div>
+        {% endfor %}
+      {% else %}
+        <div class="col-12">
+          <div class="ed-panel text-center p-5 my-2">
+            <h3 class="h3 fw-bold text-uppercase mb-2">No Matching Events Found</h3>
+            <p class="text-muted mb-4">Clear your search query or reset filters to view all campus happenings.</p>
+            <a href="{{ url_for('events.explore') }}" class="btn-ee-primary btn-ee-sm">
+              <i data-lucide="rotate-ccw" width="14" height="14"></i>
+              <span>Show All Events</span>
+            </a>
+          </div>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

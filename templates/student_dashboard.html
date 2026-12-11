@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% block title %}Student Dashboard – EVENTEASE{% endblock %}
+
+{% block content %}
+<section class="dashboard-shell">
+  <div class="container">
+    <div class="row g-4">
+      <!-- Minimal Editorial Sidebar -->
+      <aside class="col-lg-3">
+        <div class="dashboard-sidebar">
+          <div class="pb-4 mb-4 border-bottom border-hairline">
+            <div class="d-flex align-items-center gap-3 mb-3">
+              <div class="d-inline-flex align-items-center justify-content-center fw-bold font-display" style="width: 48px; height: 48px; background: var(--accent-lime); color: #080808; font-size: 1.1rem;">
+                {{ student.full_name[:2]|upper }}
+              </div>
+              <div class="min-w-0">
+                <div class="fw-bold text-bone text-truncate">{{ student.full_name }}</div>
+                <div class="font-sub text-lime small fw-bold">{{ student.student_id }}</div>
+              </div>
+            </div>
+
+            <div class="d-flex flex-column gap-2 small text-muted">
+              <div class="d-flex align-items-center gap-2">
+                <i data-lucide="graduation-cap" width="14" height="14" class="text-lime"></i>
+                <span>{{ student.department }}</span>
+              </div>
+              <div class="d-flex align-items-center gap-2">
+                <i data-lucide="book-open" width="14" height="14" class="text-lime"></i>
+                <span>{{ student.year }}</span>
+              </div>
+              <div class="d-flex align-items-center gap-2">
+                <i data-lucide="mail" width="14" height="14" class="text-lime"></i>
+                <span class="text-truncate">{{ student.email }}</span>
+              </div>
+              <div class="d-flex align-items-center gap-2">
+                <i data-lucide="phone" width="14" height="14" class="text-lime"></i>
+                <span>{{ student.phone }}</span>
+              </div>
+            </div>
+          </div>
+
+          <nav class="d-flex flex-column gap-2">
+            <a href="#overview" class="sidebar-nav-link active">
+              <i data-lucide="layout-dashboard" width="16" height="16"></i>
+              <span>Overview</span>
+            </a>
+            <a href="#registrations" class="sidebar-nav-link">
+              <i data-lucide="bookmark-check" width="16" height="16"></i>
+              <span>My Passes</span>
+            </a>
+            <a href="{{ url_for('events.explore') }}" class="sidebar-nav-link">
+              <i data-lucide="compass" width="16" height="16"></i>
+              <span>Explore Events</span>
+            </a>
+            <a href="{{ url_for('auth.logout') }}" class="sidebar-nav-link text-danger">
+              <i data-lucide="log-out" width="16" height="16"></i>
+              <span>Logout</span>
+            </a>
+          </nav>
+        </div>
+      </aside>
+
+      <!-- Main Student Workspace -->
+      <div class="col-lg-9">
+        <div id="overview" class="ed-panel p-4 p-lg-5 mb-4 reveal-section">
+          <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3">
+            <div>
+              <div class="editorial-tag mb-3">
+                <span class="editorial-tag-dot"></span>
+                <span>Student Workspace</span>
+              </div>
+              <h1 class="display-6 fw-bold text-uppercase mb-1">Welcome, {{ student.full_name }}</h1>
+              <p class="text-muted mb-0">Review your confirmed campus passes, upcoming schedule, and registration history.</p>
+            </div>
+            <a href="{{ url_for('events.explore') }}" class="btn-ee-primary btn-ee-sm flex-shrink-0">
+              <span>Browse Events</span>
+              <i data-lucide="arrow-up-right" width="15" height="15"></i>
+            </a>
+          </div>
+        </div>
+
+        <!-- Animated Student KPI Row -->
+        <div class="row g-3 mb-4">
+          <div class="col-6 col-md-3">
+            <div class="stat-card h-100">
+              <div class="font-sub text-uppercase small text-muted mb-2" style="font-size: 0.7rem;">Registered</div>
+              <div class="stat-value" data-counter="{{ stats.total_registered }}">0</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="stat-card h-100">
+              <div class="font-sub text-uppercase small text-muted mb-2" style="font-size: 0.7rem;">Upcoming</div>
+              <div class="stat-value" data-counter="{{ stats.upcoming_events }}">0</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="stat-card h-100">
+              <div class="font-sub text-uppercase small text-muted mb-2" style="font-size: 0.7rem;">Completed</div>
+              <div class="stat-value" data-counter="{{ stats.completed_events }}">0</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="stat-card h-100">
+              <div class="font-sub text-uppercase small text-muted mb-2" style="font-size: 0.7rem;">Cancelled</div>
+              <div class="stat-value" data-counter="{{ stats.cancelled_registrations }}">0</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- My Registrations -->
+        <div id="registrations" class="ed-panel p-4 reveal-section">
+          <div class="d-flex justify-content-between align-items-center pb-3 mb-4 border-bottom border-hairline">
+            <h2 class="h4 fw-bold text-uppercase mb-0">My Registrations</h2>
+            <span class="pill-badge pill-category">{{ registrations|length }} record{{ '' if registrations|length == 1 else 's' }}</span>
+          </div>
+
+          {% if registrations %}
+            <div class="d-flex flex-column gap-3">
+              {% for reg in registrations %}
+                <div class="p-3 border border-hairline d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3" style="background: #080808;">
+                  <div class="d-flex align-items-center gap-3">
+                    <img src="{{ reg.event_image }}" alt="{{ reg.event_title }}" class="object-fit-cover flex-shrink-0 border border-hairline" style="width: 88px; height: 70px;" />
+                    <div>
+                      <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                        <h3 class="h6 fw-bold text-uppercase mb-0">{{ reg.event_title }}</h3>
+                        <span class="pill-badge {% if reg.display_phase == 'Upcoming' %}pill-status-success{% elif reg.display_phase == 'Completed' %}pill-status-muted{% else %}pill-status-danger{% endif %}">
+                          {{ reg.display_phase }}
+                        </span>
+                      </div>
+                      <div class="small text-muted">
+                        Pass: <code>{{ reg.registration_id }}</code> &bull; Booked {{ reg.pretty_reg_date }}
+                      </div>
+                      <div class="small text-bone mt-1">
+                        {{ reg.pretty_event_date }} &bull; {{ reg.event_venue }}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="d-flex flex-wrap align-items-center gap-2 flex-shrink-0">
+                    <a href="{{ url_for('events.event_details', event_id=reg.event_id) }}" class="btn-ee-secondary btn-ee-sm">
+                      <span>View Details</span>
+                    </a>
+                    {% if reg.can_cancel %}
+                      <form
+                        action="{{ url_for('student.cancel_registration', registration_id=reg.registration_id) }}"
+                        method="POST"
+                        data-confirm-title="Cancel Registration"
+                        data-confirm-message="Cancel pass {{ reg.registration_id }} for '{{ reg.event_title }}'? Your seat will be released immediately."
+                      >
+                        <button type="submit" class="btn-ee-danger">
+                          <span>Cancel</span>
+                        </button>
+                      </form>
+                    {% endif %}
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="text-center py-5">
+              <h3 class="h5 fw-bold text-uppercase mb-2">No Event Registrations Yet</h3>
+              <p class="text-muted small mb-4">Explore upcoming hackathons, workshops, and fests to reserve your first spot.</p>
+              <a href="{{ url_for('events.explore') }}" class="btn-ee-primary btn-ee-sm">Explore Events</a>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

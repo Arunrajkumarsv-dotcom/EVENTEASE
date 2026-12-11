@@ -1,0 +1,243 @@
+{% extends "base.html" %}
+{% block title %}{{ event.title }} – EVENTEASE{% endblock %}
+
+{% block content %}
+<section class="pt-5 mt-5 pb-5">
+  <div class="container pt-4">
+    <!-- Top Breadcrumb Bar -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <a href="{{ url_for('events.explore') }}" class="btn-ee-secondary btn-ee-sm">
+        <i data-lucide="arrow-left" width="14" height="14"></i>
+        <span>Back To Directory</span>
+      </a>
+      <span class="font-sub text-uppercase small text-muted" style="letter-spacing: 0.08em;">ID // {{ event.id }}</span>
+    </div>
+
+    <!-- Large Editorial Event Banner -->
+    <div class="ed-panel overflow-hidden mb-5 reveal-section">
+      <div class="position-relative" style="height: 410px; overflow: hidden;">
+        <img src="{{ event.image }}" alt="{{ event.title }}" class="w-100 h-100 object-fit-cover parallax-photo" />
+        <div class="position-absolute top-0 bottom-0 start-0 end-0" style="background: linear-gradient(180deg, rgba(8,8,8,0.18) 0%, rgba(8,8,8,0.94) 100%);"></div>
+
+        <div class="position-absolute top-0 start-0 end-0 p-4 d-flex justify-content-between align-items-center">
+          <div class="d-flex flex-wrap gap-2">
+            <span class="pill-badge pill-category">{{ event.category }}</span>
+            <span class="pill-badge pill-status-info">{{ event.event_type }}</span>
+          </div>
+          <span class="pill-badge pill-status-{{ event.status_tone }}">{{ event.status_label }}</span>
+        </div>
+
+        <div class="position-absolute bottom-0 start-0 end-0 p-4 p-lg-5">
+          <div class="font-sub text-uppercase text-lime small mb-2" style="letter-spacing: 0.1em;">
+            {{ event.pretty_date }} &bull; {{ event.venue }}
+          </div>
+          <h1 class="display-3 fw-bold text-uppercase mb-2" style="line-height: 0.96;">{{ event.title }}</h1>
+          <p class="lead text-muted mb-0" style="max-width: 720px;">{{ event.tagline }}</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-4">
+      <!-- Left Editorial Dossier -->
+      <div class="col-lg-8">
+        <div class="ed-panel p-4 p-lg-5 mb-4 reveal-section">
+          <div class="editorial-tag mb-3">
+            <span class="editorial-tag-dot"></span>
+            <span>01 // Overview</span>
+          </div>
+          <h2 class="h3 fw-bold text-uppercase mb-3">About This Experience</h2>
+          <p class="text-muted mb-4" style="line-height: 1.85; font-size: 1.02rem;">{{ event.description }}</p>
+
+          <div class="row g-3 mb-5">
+            <div class="col-md-6">
+              <div class="p-4 border border-hairline" style="background: #080808;">
+                <div class="font-sub text-uppercase text-lime small mb-1" style="letter-spacing: 0.08em;">Organizer</div>
+                <div class="fw-bold text-bone">{{ event.organizer }}</div>
+                <div class="small text-muted">{{ event.organizer_email }}</div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="p-4 border border-hairline" style="background: #080808;">
+                <div class="font-sub text-uppercase text-lime small mb-1" style="letter-spacing: 0.08em;">Awards &amp; Perks</div>
+                <div class="fw-bold text-bone">{{ event.prizes or 'Official Participation Certificate' }}</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="border-top border-hairline pt-4 mb-4">
+            <div class="editorial-tag mb-3">
+              <span class="editorial-tag-dot"></span>
+              <span>02 // Eligibility</span>
+            </div>
+            <p class="text-muted mb-0">{{ event.eligibility }}</p>
+          </div>
+
+          <div class="border-top border-hairline pt-4">
+            <div class="editorial-tag mb-3">
+              <span class="editorial-tag-dot"></span>
+              <span>03 // Rules &amp; Instructions</span>
+            </div>
+            <div class="d-flex flex-column gap-2">
+              {% for rule in event.rules %}
+                <div class="d-flex align-items-start gap-3 p-3 border border-hairline" style="background: #080808;">
+                  <span class="font-sub text-lime fw-bold small">{{ '%02d' % loop.index }}</span>
+                  <span class="text-bone small">{{ rule }}</span>
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Sticky Registration Console -->
+      <div class="col-lg-4">
+        <div class="ed-panel p-4 sticky-top" style="top: 96px;">
+          <div class="d-flex justify-content-between align-items-center pb-3 mb-4 border-bottom border-hairline">
+            <h3 class="h5 fw-bold text-uppercase mb-0">Event Pass</h3>
+            <span class="pill-badge pill-status-{{ event.status_tone }}">{{ event.status_label }}</span>
+          </div>
+
+          <div class="d-flex flex-column gap-3 mb-4">
+            <div class="d-flex align-items-start gap-3">
+              <i data-lucide="calendar" width="17" height="17" class="text-lime mt-1"></i>
+              <div>
+                <div class="font-sub text-uppercase text-muted" style="font-size: 0.68rem; letter-spacing: 0.08em;">Date &amp; Time</div>
+                <div class="fw-bold text-bone">{{ event.pretty_date }}</div>
+                <div class="small text-muted">{{ event.time }}</div>
+              </div>
+            </div>
+
+            <div class="d-flex align-items-start gap-3">
+              <i data-lucide="map-pin" width="17" height="17" class="text-lime mt-1"></i>
+              <div>
+                <div class="font-sub text-uppercase text-muted" style="font-size: 0.68rem; letter-spacing: 0.08em;">Venue</div>
+                <div class="fw-bold text-bone">{{ event.venue }}</div>
+              </div>
+            </div>
+
+            <div class="d-flex align-items-start gap-3">
+              <i data-lucide="clock" width="17" height="17" class="text-lime mt-1"></i>
+              <div>
+                <div class="font-sub text-uppercase text-muted" style="font-size: 0.68rem; letter-spacing: 0.08em;">Registration Deadline</div>
+                <div class="fw-bold text-bone">{{ event.pretty_deadline }}</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Seat Metrics -->
+          <div class="p-3 border border-hairline mb-4" style="background: #080808;">
+            <div class="row text-center g-2 mb-3">
+              <div class="col-4">
+                <div class="font-sub text-uppercase text-muted" style="font-size: 0.65rem;">Total</div>
+                <div class="h5 fw-bold mb-0">{{ event.capacity }}</div>
+              </div>
+              <div class="col-4">
+                <div class="font-sub text-uppercase text-muted" style="font-size: 0.65rem;">Booked</div>
+                <div class="h5 fw-bold mb-0">{{ event.registered_count }}</div>
+              </div>
+              <div class="col-4">
+                <div class="font-sub text-uppercase text-muted" style="font-size: 0.65rem;">Open</div>
+                <div class="h5 fw-bold text-lime mb-0">{{ event.available_seats }}</div>
+              </div>
+            </div>
+            <div class="seat-progress-track">
+              <div class="seat-progress-fill" style="width: {{ event.fill_percent }}%"></div>
+            </div>
+          </div>
+
+          <!-- Registration Action (100% existing Python backend preserved) -->
+          {% if is_admin %}
+            <a href="{{ url_for('admin.dashboard') }}#events-section" class="btn-ee-secondary w-100">
+              <i data-lucide="shield" width="16" height="16"></i>
+              <span>Manage In Admin Console</span>
+            </a>
+          {% elif event.is_registered and student_registration %}
+            <div class="p-3 mb-3" style="background: rgba(199, 255, 54, 0.08); border: 1px solid var(--accent-lime);">
+              <div class="font-sub text-uppercase text-lime fw-bold small mb-1">Confirmed Registration</div>
+              <div class="small text-bone">Pass ID: <code>{{ student_registration.registration_id }}</code></div>
+            </div>
+            <a href="{{ url_for('student.dashboard') }}" class="btn-ee-primary w-100 mb-2">
+              <span>View In Dashboard</span>
+              <i data-lucide="arrow-up-right" width="15" height="15"></i>
+            </a>
+            {% if not event.is_past %}
+              <form
+                action="{{ url_for('student.cancel_registration', registration_id=student_registration.registration_id) }}"
+                method="POST"
+                data-confirm-title="Cancel Event Registration"
+                data-confirm-message="Cancel your registration for {{ event.title }}? Your seat will be released immediately."
+              >
+                <input type="hidden" name="next" value="{{ url_for('events.event_details', event_id=event.id) }}" />
+                <button type="submit" class="btn-ee-danger w-100">
+                  <span>Cancel Registration</span>
+                </button>
+              </form>
+            {% endif %}
+          {% elif not event.can_register %}
+            <button type="button" class="btn-ee-secondary w-100" disabled style="opacity: 0.55; cursor: not-allowed;">
+              <i data-lucide="lock" width="15" height="15"></i>
+              <span>
+                {% if event.is_past %}
+                  Event Completed
+                {% elif not event.registration_open %}
+                  Registration Closed
+                {% elif event.deadline_passed %}
+                  Registration Deadline Passed
+                {% elif event.is_full %}
+                  Event Full (0 Seats Left)
+                {% else %}
+                  Registration Unavailable
+                {% endif %}
+              </span>
+            </button>
+          {% elif is_student %}
+            <form action="{{ url_for('student.register_event', event_id=event.id) }}" method="POST">
+              <button type="submit" class="btn-ee-primary w-100 py-3">
+                <span>Register Now</span>
+                <i data-lucide="arrow-up-right" width="16" height="16"></i>
+              </button>
+            </form>
+          {% else %}
+            <a href="{{ url_for('auth.login', next=url_for('events.event_details', event_id=event.id)) }}" class="btn-ee-primary w-100 py-3">
+              <span>Login As Student To Register</span>
+              <i data-lucide="arrow-up-right" width="16" height="16"></i>
+            </a>
+            <p class="small text-muted text-center mt-3 mb-0">
+              New on campus? <a href="{{ url_for('auth.signup') }}" class="text-lime fw-semibold">Create a student account</a>
+            </p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    {% if related_events %}
+      <div class="mt-5 pt-4 border-top border-hairline">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <h3 class="h4 fw-bold text-uppercase mb-0">More In {{ event.category }}</h3>
+          <a href="{{ url_for('events.explore', category=event.category) }}" class="font-sub text-uppercase small text-lime">View All &rarr;</a>
+        </div>
+        <div class="row g-4">
+          {% for rel in related_events %}
+            <div class="col-md-4">
+              <a href="{{ url_for('events.event_details', event_id=rel.id) }}" class="event-card d-block">
+                <div class="event-card-media" style="height: 175px;">
+                  <img src="{{ rel.image }}" alt="{{ rel.title }}" loading="lazy" />
+                  <div class="event-number-tag">0{{ loop.index }}</div>
+                </div>
+                <div class="event-card-body">
+                  <h4 class="h6 fw-bold text-uppercase mb-1">{{ rel.title }}</h4>
+                  <p class="small text-muted mb-0">{{ rel.pretty_date }} &bull; {{ rel.available_seats }} seats left</p>
+                </div>
+              </a>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}
