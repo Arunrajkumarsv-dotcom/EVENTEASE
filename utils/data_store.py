@@ -4,12 +4,16 @@ Uses MongoDB Atlas (`utils/db_store.py`) when MONGODB_URI or a test MONGO_CLIENT
 is configured; otherwise automatically uses SQLite (`utils/sqlite_store.py`).
 """
 
+import csv
+from datetime import datetime
+import io
+import re
+
 from flask import current_app, has_app_context
 
 from config import Config
 from utils import db_store as _mongo
 from utils import sqlite_store as _sqlite
-from utils.db_store import build_participants_csv_bytes
 
 
 def using_mongodb() -> bool:
@@ -110,6 +114,48 @@ def cancel_registration_atomic(
     is_admin: bool = False,
 ) -> tuple[bool, str]:
     return _backend().cancel_registration_atomic(registration_id, student_id=student_id, is_admin=is_admin)
+
+
+def build_participants_csv_bytes(event: dict, registrations: list[dict]) -> tuple[io.BytesIO, str]:
+    """Generate participant CSV in memory using csv.writer + csv.DictWriter and log to active backend."""
+    safe_slug = re.sub(r"[^a-zA-Z0-9_-]+", "_", event.get("title", "event")).strip("_").lower()
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    filename = f"{safe_slug}_{event.get('id', 'evt')}_{timestamp}.csv"
+
+    fieldnames = [
+        "registration_id",
+        "student_id",
+        "student_name",
+        "student_email",
+        "department",
+        "year",
+        "phone",
+        "registered_at",
+        "status",
+    ]
+
+    text_buf = io.StringIO()
+    summary_writer = csv.writer(text_buf)
+    summary_writer.writerow(["EventEase Participant Export"])
+    summary_writer.writerow(["Event Title", event.get("title", ""), "Category", event.get("category", "")])
+    summary_writer.writerow(["Event Date", event.get("date", ""), "Venue", event.get("venue", "")])
+    summary_writer.writerow(["Generated At", datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "Total Records", len(registrations)])
+    summary_writer.writerow([])
+
+    dict_writer = csv.DictWriter(text_buf, fieldnames=fieldnames)
+    dict_writer.writeheader()
+    for reg in registrations:
+        dict_writer.writerow({field: reg.get(field, "") for field in fieldnames})
+
+    append_activity_log(
+        "CSV_EXPORT",
+        actor="admin",
+        details=f"Exported {len(registrations)} participants for '{event.get('title')}' ({filename})",
+    )
+
+    byte_buf = io.BytesIO(text_buf.getvalue().encode("utf-8-sig"))
+    byte_buf.seek(0)
+    return byte_buf, filename
 
 
 __all__ = [
