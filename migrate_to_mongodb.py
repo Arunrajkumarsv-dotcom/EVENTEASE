@@ -14,6 +14,7 @@ import os
 import shutil
 import sys
 
+import certifi
 from dotenv import load_dotenv
 from pymongo import MongoClient
 
@@ -71,7 +72,7 @@ def run_migration(
         uri = os.environ.get("MONGODB_URI", "").strip()
         if not uri:
             raise RuntimeError("MONGODB_URI is not set. Configure it in .env or environment variables.")
-        client = MongoClient(uri, serverSelectionTimeoutMS=10000, retryWrites=True)
+        client = MongoClient(uri, tlsCAFile=certifi.where(), serverSelectionTimeoutMS=10000, retryWrites=True)
 
     # 1. Backup original JSON/TXT files (never modify or delete originals)
     backup_dir = backup_data_directory(data_dir, backup_root)

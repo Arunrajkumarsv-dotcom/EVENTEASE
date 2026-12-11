@@ -3,3 +3,4 @@ Werkzeug==3.1.9
 pymongo==4.20.3
 dnspython==2.9.2
 python-dotenv==1.2.4
+certifi>=2024.8.30

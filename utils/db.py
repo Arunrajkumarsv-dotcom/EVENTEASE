@@ -1,6 +1,7 @@
 """Reusable MongoDB Atlas connection manager and index initializer for EventEase."""
 
 import threading
+import certifi
 from flask import current_app, has_app_context
 from pymongo import ASCENDING, DESCENDING, MongoClient
 from pymongo.database import Database
@@ -33,6 +34,7 @@ def get_mongo_client() -> MongoClient:
         if _MONGO_CLIENT is None:
             _MONGO_CLIENT = MongoClient(
                 uri,
+                tlsCAFile=certifi.where(),
                 maxPoolSize=10,
                 minPoolSize=0,
                 serverSelectionTimeoutMS=8000,
