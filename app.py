@@ -51,7 +51,7 @@ def create_app(test_config: dict | None = None) -> Flask:
 
     @app.errorhandler(500)
     def internal_error(_error):
-        return render_template("404.html"), 500
+        return render_template("500.html"), 500
 
     return app
 

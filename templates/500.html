@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Configuration Required – EVENTEASE{% endblock %}
+
+{% block content %}
+<section class="min-vh-100 d-flex align-items-center justify-content-center pt-5">
+  <div class="container">
+    <div class="ed-panel p-5 mx-auto" style="max-width: 640px;">
+      <div class="editorial-tag mb-3">
+        <span class="editorial-tag-dot"></span>
+        <span>Database Setup // HTTP 500</span>
+      </div>
+      <h1 class="display-5 fw-bold text-uppercase mb-3">
+        MongoDB Connection <span class="text-lime">Not Configured</span>
+      </h1>
+      <p class="text-muted mb-4">
+        EventEase has been migrated to MongoDB Atlas, and <code>MONGODB_URI</code> is not set in this environment yet.
+      </p>
+
+      <div class="p-3 border border-hairline mb-4 small" style="background: #080808;">
+        <div class="font-sub text-uppercase text-lime fw-bold mb-2" style="font-size: 0.7rem; letter-spacing: 0.08em;">How To Fix</div>
+        <ol class="text-muted ps-3 mb-0 d-flex flex-column gap-1">
+          <li>Copy <code>.env.example</code> to <code>.env</code> in the project root.</li>
+          <li>Set <code>MONGODB_URI</code>, <code>MONGODB_DATABASE=eventease</code>, and <code>SECRET_KEY</code>.</li>
+          <li>Run <code>.venv/bin/python migrate_to_mongodb.py</code> to import existing records.</li>
+          <li>Restart <code>.venv/bin/python app.py</code> and refresh this page.</li>
+        </ol>
+      </div>
+
+      <a href="{{ url_for('events.home') }}" class="btn-ee-primary">
+        <span>Retry Connection</span>
+        <i data-lucide="rotate-cw" width="16" height="16"></i>
+      </a>
+    </div>
+  </div>
+</section>
+{% endblock %}
