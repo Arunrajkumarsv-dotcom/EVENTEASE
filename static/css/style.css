@@ -170,8 +170,7 @@ code {
   font-family: var(--font-display);
   font-weight: 700;
   font-size: 1.25rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: -0.02em;
   color: var(--text-main);
 }
 
@@ -921,7 +920,6 @@ code {
   font-weight: 700;
   line-height: 0.85;
   letter-spacing: -0.05em;
-  text-transform: uppercase;
   color: #151515;
   border-bottom: 1px solid var(--border-hairline);
   padding-bottom: 24px;
