@@ -298,6 +298,52 @@ class EventEaseMongoTestCase(unittest.TestCase, _OTPTestHelpers):
         res_login = self._login_student_via_otp("kavya@campus.edu", "Password123")
         self.assertIn(b"Welcome, Kavya Menon", res_login.data)
 
+    def test_case_insensitive_whitespace_and_legacy_student_login(self):
+        """Verify trimmed, case-insensitive email/student_id login including legacy records."""
+        from werkzeug.security import generate_password_hash
+
+        # Seed a legacy-style student document with mixed-case email, lowercase ID, and stray spaces
+        self.db.students.insert_one({
+            "student_id": " stu2026888 ",
+            "full_name": "Legacy Mixed Student",
+            "email": " Legacy.Student@Campus.EDU ",
+            "password_hash": generate_password_hash("LegacyPass@99"),
+            "department": "Computer Science",
+            "year": "4th Year",
+            "phone": "+91 99999 88888",
+            "created_at": "2026-10-01 10:00:00",
+        })
+        # Also test null password_hash defensive handling
+        self.db.students.insert_one({
+            "student_id": "STU2026887",
+            "full_name": "Broken Hash Student",
+            "email": "broken@campus.edu",
+            "password_hash": None,
+            "department": "Computer Science",
+            "year": "1st Year",
+            "phone": "+91 99999 77777",
+            "created_at": "2026-10-01 10:00:00",
+        })
+
+        csrf = self._get_csrf("/login")
+        res_broken = self.client.post(
+            "/auth/send-login-otp",
+            json={"identifier": "broken@campus.edu", "password": "AnyPassword1"},
+            headers={"X-CSRF-Token": csrf},
+        )
+        self.assertEqual(res_broken.status_code, 401)
+
+        # Case-insensitive & whitespace email login -> OTP -> dashboard
+        dash_email = self._login_student_via_otp("  legacy.student@campus.edu  ", "LegacyPass@99")
+        self.assertIn(b"Welcome, Legacy Mixed Student", dash_email.data)
+        self.client.get("/logout")
+
+        # Bypass resend cooldown in OTP record to also test uppercase Student ID immediately
+        self.db.otp_records.delete_many({})
+        dash_sid = self._login_student_via_otp("  STU2026888 ", "LegacyPass@99")
+        self.assertIn(b"Welcome, Legacy Mixed Student", dash_sid.data)
+        self.client.get("/logout")
+
     def test_atomic_registration_objectid_relations_capacity_and_cancellation(self):
         """Verify ObjectId relationships, duplicate prevention, 1-seat capacity limit, and cancellation."""
         self._login_admin()
@@ -556,9 +602,34 @@ class EventEaseSQLiteTestCase(unittest.TestCase, _OTPTestHelpers):
         )
         self.assertEqual(res_verify.status_code, 200)
 
-        # OTP Login in SQLite
-        dash_res = self._login_student_via_otp("sqlite@campus.edu", "Password123")
+        # OTP Login in SQLite (case-insensitive email with whitespace)
+        dash_res = self._login_student_via_otp("  SQLITE@CAMPUS.EDU  ", "Password123")
         self.assertIn(b"Welcome, SQLite Student", dash_res.data)
+        self.client.get("/logout")
+
+        # Incorrect password and unknown email checks in SQLite
+        csrf_login = self._get_csrf("/login")
+        res_bad_pw = self.client.post(
+            "/auth/send-login-otp",
+            json={"identifier": "STU2026555", "password": "WrongPassword!"},
+            headers={"X-CSRF-Token": csrf_login},
+        )
+        self.assertEqual(res_bad_pw.status_code, 401)
+
+        res_unknown = self.client.post(
+            "/auth/send-login-otp",
+            json={"identifier": "missing@campus.edu", "password": "Password123"},
+            headers={"X-CSRF-Token": csrf_login},
+        )
+        self.assertEqual(res_unknown.status_code, 401)
+
+        # Reset cooldown row to immediately verify Student ID login in SQLite too
+        with self.app.app_context():
+            with sqlite_store.get_conn() as conn:
+                conn.execute("DELETE FROM otp_records")
+
+        dash_sid = self._login_student_via_otp("  stu2026555  ", "Password123")
+        self.assertIn(b"Welcome, SQLite Student", dash_sid.data)
 
         # Register for EVT-101 and verify duplicate blocked
         res_reg = self.client.post("/student/register/EVT-101", follow_redirects=True)

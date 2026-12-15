@@ -229,7 +229,13 @@ def send_login_otp():
         }), 429
 
     matched_student = find_student_by_identifier(identifier, include_password_hash=True)
-    if not matched_student or not check_password_hash(matched_student.get("password_hash", ""), password):
+    stored_hash = (matched_student.get("password_hash") or "") if matched_student else ""
+    if (
+        not matched_student
+        or not isinstance(stored_hash, str)
+        or not stored_hash
+        or not check_password_hash(stored_hash, password)
+    ):
         append_activity_log(
             "FAILED_LOGIN",
             actor=identifier,

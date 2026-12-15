@@ -169,7 +169,7 @@ def get_all_students(include_password_hash: bool = False) -> list[dict]:
 
 
 def find_student_by_identifier(identifier: str, include_password_hash: bool = True) -> dict | None:
-    """Look up a single student by student_id (case-insensitive) or email."""
+    """Look up a single student by student_id or email (case-insensitive & trimmed)."""
     ident = (identifier or "").strip()
     if not ident:
         return None
@@ -180,6 +180,15 @@ def find_student_by_identifier(identifier: str, include_password_hash: bool = Tr
             {"student_id": ident.upper()},
         ]
     })
+    if doc is None:
+        # Fallback for legacy/migrated documents stored with mixed casing or accidental whitespace
+        ci_pattern = {"$regex": f"^\\s*{re.escape(ident)}\\s*$", "$options": "i"}
+        doc = db.students.find_one({
+            "$or": [
+                {"email": ci_pattern},
+                {"student_id": ci_pattern},
+            ]
+        })
     strip = () if include_password_hash else ("password_hash",)
     return _serialize_doc(doc, strip_fields=strip)
 
@@ -187,20 +196,26 @@ def find_student_by_identifier(identifier: str, include_password_hash: bool = Tr
 def create_student_record(student_data: dict) -> tuple[bool, str, dict | None]:
     """Insert a new student into MongoDB while enforcing unique student_id and email."""
     db = get_db()
+    clean_sid = student_data["student_id"].strip().upper()
+    clean_email = student_data["email"].strip().lower()
     payload = {
         **student_data,
-        "student_id": student_data["student_id"].strip().upper(),
-        "email": student_data["email"].strip().lower(),
+        "student_id": clean_sid,
+        "email": clean_email,
     }
 
+    email_ci = {"$regex": f"^\\s*{re.escape(clean_email)}\\s*$", "$options": "i"}
+    sid_ci = {"$regex": f"^\\s*{re.escape(clean_sid)}\\s*$", "$options": "i"}
     existing = db.students.find_one({
         "$or": [
-            {"email": payload["email"]},
-            {"student_id": payload["student_id"]},
+            {"email": clean_email},
+            {"student_id": clean_sid},
+            {"email": email_ci},
+            {"student_id": sid_ci},
         ]
     })
     if existing:
-        if existing.get("email") == payload["email"]:
+        if (existing.get("email") or "").strip().lower() == clean_email:
             return False, "An account with this college email already exists.", None
         return False, "An account with this Student ID already exists.", None
 

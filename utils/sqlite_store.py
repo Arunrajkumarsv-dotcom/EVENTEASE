@@ -311,7 +311,7 @@ def find_student_by_identifier(identifier: str, include_password_hash: bool = Tr
         return None
     with get_conn() as conn:
         row = conn.execute(
-            "SELECT * FROM students WHERE LOWER(email) = LOWER(?) OR UPPER(student_id) = UPPER(?)",
+            "SELECT * FROM students WHERE LOWER(TRIM(email)) = LOWER(?) OR UPPER(TRIM(student_id)) = UPPER(?)",
             (ident, ident),
         ).fetchone()
         return _row_to_student(row, include_password_hash=include_password_hash)
@@ -323,11 +323,11 @@ def create_student_record(student_data: dict) -> tuple[bool, str, dict | None]:
     email = student_data["email"].strip().lower()
     with get_conn() as conn:
         existing = conn.execute(
-            "SELECT student_id, email FROM students WHERE LOWER(email) = ? OR UPPER(student_id) = ?",
+            "SELECT student_id, email FROM students WHERE LOWER(TRIM(email)) = ? OR UPPER(TRIM(student_id)) = ?",
             (email, sid),
         ).fetchone()
         if existing:
-            if existing["email"].lower() == email:
+            if existing["email"].strip().lower() == email:
                 return False, "An account with this college email already exists.", None
             return False, "An account with this Student ID already exists.", None
 

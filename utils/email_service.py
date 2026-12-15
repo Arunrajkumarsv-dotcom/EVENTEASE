@@ -177,7 +177,17 @@ def _send_via_resend(to_email: str, subject: str, text_body: str, html_body: str
             if 200 <= resp.status < 300:
                 return True, "Verification code sent to your email."
             return False, f"Email API returned HTTP {resp.status}."
-    except (urllib.error.URLError, urllib.error.HTTPError, OSError, TimeoutError) as exc:
+    except urllib.error.HTTPError as exc:
+        detail = ""
+        try:
+            body_text = exc.read().decode("utf-8", errors="ignore")
+            parsed = json.loads(body_text)
+            detail = str(parsed.get("message") or parsed.get("name") or "").strip()
+        except Exception:
+            detail = ""
+        suffix = f" ({detail[:140]})" if detail else ""
+        return False, f"Failed to deliver verification email via Resend: HTTP {exc.code}{suffix}"
+    except (urllib.error.URLError, OSError, TimeoutError) as exc:
         return False, f"Failed to deliver verification email via Resend: {type(exc).__name__}"
 
 
