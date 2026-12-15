@@ -17,6 +17,7 @@
           </div>
 
           <form method="POST" action="{{ url_for('auth.admin_login') }}" class="d-flex flex-column gap-3">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
             <div>
               <label class="form-label" for="adminUser">Admin Username or Email</label>
               <input

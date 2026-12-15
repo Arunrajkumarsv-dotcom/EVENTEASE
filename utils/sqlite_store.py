@@ -5,7 +5,7 @@ to prevent duplicate bookings, and atomic seat updates to prevent overbooking.
 """
 
 from contextlib import contextmanager
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 import json
 import os
 import re
@@ -134,6 +134,32 @@ def ensure_schema() -> None:
                 subject TEXT NOT NULL,
                 message TEXT NOT NULL,
                 created_at TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS otp_records (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                otp_id TEXT NOT NULL UNIQUE,
+                email TEXT NOT NULL,
+                otp_hash TEXT NOT NULL,
+                purpose TEXT NOT NULL,
+                student_id TEXT NOT NULL DEFAULT '',
+                pending_payload_json TEXT NOT NULL DEFAULT '{}',
+                expires_at TEXT NOT NULL,
+                failed_attempts INTEGER NOT NULL DEFAULT 0,
+                last_sent_at TEXT NOT NULL,
+                verified INTEGER NOT NULL DEFAULT 0,
+                invalidated INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL,
+                verified_at TEXT
+            );
+
+            CREATE INDEX IF NOT EXISTS idx_otp_lookup
+            ON otp_records(email, purpose, verified, invalidated);
+
+            CREATE TABLE IF NOT EXISTS rate_limits (
+                bucket_key TEXT PRIMARY KEY,
+                hit_count INTEGER NOT NULL DEFAULT 0,
+                reset_at INTEGER NOT NULL
             );
             """
         )
@@ -824,3 +850,158 @@ def import_legacy_files_if_empty(data_dir: str | None = None) -> dict:
         conn.execute("COMMIT")
 
     return {"imported": True, "students": len(students), "events": len(events), "registrations": len(registrations)}
+
+
+# ---------------------------------------------------------------------------
+# OTP Records & Rate Limits (SQLite Persistence)
+# ---------------------------------------------------------------------------
+
+def _row_to_otp(row: sqlite3.Row | None) -> dict | None:
+    if row is None:
+        return None
+    d = dict(row)
+    d.pop("id", None)
+    try:
+        d["pending_payload"] = json.loads(d.pop("pending_payload_json", "{}"))
+    except (ValueError, TypeError):
+        d["pending_payload"] = {}
+    d["verified"] = bool(d.get("verified", 0))
+    d["invalidated"] = bool(d.get("invalidated", 0))
+    return d
+
+
+def cleanup_expired_otps() -> None:
+    ensure_schema()
+    cutoff = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
+    with get_conn() as conn:
+        conn.execute("DELETE FROM otp_records WHERE expires_at < ?", (cutoff,))
+
+
+def get_latest_active_otp(email: str, purpose: str) -> dict | None:
+    ensure_schema()
+    with get_conn() as conn:
+        row = conn.execute(
+            """
+            SELECT * FROM otp_records
+            WHERE email = ? AND purpose = ? AND verified = 0 AND invalidated = 0
+            ORDER BY id DESC LIMIT 1
+            """,
+            (email.strip().lower(), purpose),
+        ).fetchone()
+        return _row_to_otp(row)
+
+
+def get_otp_record_by_id(otp_id: str) -> dict | None:
+    ensure_schema()
+    with get_conn() as conn:
+        row = conn.execute("SELECT * FROM otp_records WHERE otp_id = ?", (str(otp_id),)).fetchone()
+        return _row_to_otp(row)
+
+
+def invalidate_previous_otps(email: str, purpose: str) -> None:
+    ensure_schema()
+    with get_conn() as conn:
+        conn.execute(
+            "UPDATE otp_records SET invalidated = 1 WHERE email = ? AND purpose = ? AND verified = 0 AND invalidated = 0",
+            (email.strip().lower(), purpose),
+        )
+
+
+def create_otp_record(record: dict) -> dict:
+    ensure_schema()
+    with get_conn() as conn:
+        conn.execute(
+            """
+            INSERT INTO otp_records (
+                otp_id, email, otp_hash, purpose, student_id, pending_payload_json,
+                expires_at, failed_attempts, last_sent_at, verified, invalidated, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                record["otp_id"],
+                record["email"].strip().lower(),
+                record["otp_hash"],
+                record["purpose"],
+                record.get("student_id", ""),
+                json.dumps(record.get("pending_payload", {})),
+                record["expires_at"],
+                int(record.get("failed_attempts", 0)),
+                record["last_sent_at"],
+                1 if record.get("verified") else 0,
+                1 if record.get("invalidated") else 0,
+                record["created_at"],
+            ),
+        )
+    return get_otp_record_by_id(record["otp_id"])
+
+
+def invalidate_otp_record(otp_id: str) -> None:
+    ensure_schema()
+    with get_conn() as conn:
+        conn.execute("UPDATE otp_records SET invalidated = 1 WHERE otp_id = ?", (str(otp_id),))
+
+
+def increment_otp_failed_attempts(otp_id: str, max_attempts: int = 5) -> dict | None:
+    ensure_schema()
+    with get_conn() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        conn.execute(
+            "UPDATE otp_records SET failed_attempts = failed_attempts + 1 WHERE otp_id = ? AND verified = 0 AND invalidated = 0",
+            (str(otp_id),),
+        )
+        row = conn.execute("SELECT * FROM otp_records WHERE otp_id = ?", (str(otp_id),)).fetchone()
+        if row is not None and int(row["failed_attempts"]) >= max_attempts:
+            conn.execute("UPDATE otp_records SET invalidated = 1 WHERE otp_id = ?", (str(otp_id),))
+            row = conn.execute("SELECT * FROM otp_records WHERE otp_id = ?", (str(otp_id),)).fetchone()
+        conn.execute("COMMIT")
+        return _row_to_otp(row)
+
+
+def mark_otp_verified_atomic(otp_id: str) -> dict | None:
+    ensure_schema()
+    with get_conn() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        row = conn.execute(
+            "SELECT * FROM otp_records WHERE otp_id = ? AND verified = 0 AND invalidated = 0",
+            (str(otp_id),),
+        ).fetchone()
+        if row is None:
+            conn.execute("ROLLBACK")
+            return None
+        upd = conn.execute(
+            """
+            UPDATE otp_records
+            SET verified = 1, verified_at = ?
+            WHERE otp_id = ? AND verified = 0 AND invalidated = 0
+            """,
+            (datetime.now(timezone.utc).isoformat(), str(otp_id)),
+        )
+        if upd.rowcount == 0:
+            conn.execute("ROLLBACK")
+            return None
+        conn.execute("COMMIT")
+        return _row_to_otp(row)
+
+
+def check_and_increment_rate_limit(bucket_key: str, max_hits: int, window_seconds: int) -> tuple[bool, int]:
+    ensure_schema()
+    now_ts = int(datetime.now(timezone.utc).timestamp())
+    with get_conn() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        row = conn.execute("SELECT hit_count, reset_at FROM rate_limits WHERE bucket_key = ?", (bucket_key,)).fetchone()
+        if row is None or int(row["reset_at"]) <= now_ts:
+            reset_at = now_ts + window_seconds
+            conn.execute(
+                "INSERT OR REPLACE INTO rate_limits (bucket_key, hit_count, reset_at) VALUES (?, 1, ?)",
+                (bucket_key, reset_at),
+            )
+            conn.execute("COMMIT")
+            return True, 0
+
+        if int(row["hit_count"]) >= max_hits:
+            conn.execute("COMMIT")
+            return False, max(1, int(row["reset_at"]) - now_ts)
+
+        conn.execute("UPDATE rate_limits SET hit_count = hit_count + 1 WHERE bucket_key = ?", (bucket_key,))
+        conn.execute("COMMIT")
+        return True, 0

@@ -84,6 +84,17 @@ def ensure_indexes(db: Database) -> None:
         # 5. activity_logs: chronological ordering
         db.activity_logs.create_index([("created_at", DESCENDING)], name="idx_logs_created_at")
 
+        # 6. otp_records: secure temporary OTP verification store
+        db.otp_records.create_index([("otp_id", ASCENDING)], unique=True, name="uniq_otp_id")
+        db.otp_records.create_index(
+            [("email", ASCENDING), ("purpose", ASCENDING), ("verified", ASCENDING), ("invalidated", ASCENDING)],
+            name="idx_otp_lookup",
+        )
+        db.otp_records.create_index([("expires_at_dt", ASCENDING)], name="idx_otp_expires")
+
+        # 7. rate_limits: serverless-safe rate limiting buckets
+        db.rate_limits.create_index([("bucket_key", ASCENDING)], unique=True, name="uniq_rate_bucket")
+
         _INDEXES_READY.add(db_key)
 
 

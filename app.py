@@ -11,6 +11,7 @@ from routes.events import events_bp
 from routes.student import student_bp
 from utils.data_store import active_backend_name
 from utils.helpers import seed_initial_data_if_empty
+from utils.security import get_csrf_token
 
 logger = logging.getLogger(__name__)
 
@@ -44,6 +45,7 @@ def create_app(test_config: dict | None = None) -> Flask:
             "is_admin": session.get("role") == "admin",
             "is_student": session.get("role") == "student",
             "active_db_backend": active_backend_name(),
+            "csrf_token": get_csrf_token,
         }
 
     @app.errorhandler(404)

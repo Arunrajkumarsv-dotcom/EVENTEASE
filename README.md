@@ -10,7 +10,7 @@
 
 - **Editorial Landing & Event Discovery:** Full-screen asymmetric hero, pinned horizontal event gallery, unconventional category index, live search, category/date/type filters, sorting, and Grid/List views (`/`, `/explore`, `/api/events`).
 - **Atomic Event Registration & Cancellation:** Prevents duplicate registrations and race-condition overbooking using MongoDB atomic `find_one_and_update` (`$inc`) and partial unique indexes, plus one-click cancellation with instant seat restoration (`/events/<event_id>`).
-- **Student Portal (`/login`, `/signup`, `/student/dashboard`):** Input validation, Werkzeug salted password hashing, session-protected student dashboard, live registration counts, and pass history.
+- **Live Email OTP Authentication (`/login`, `/signup`, `/student/dashboard`):** Two-step verification for both student registration and login using cryptographically random 6-digit OTPs (`secrets`), 5-minute expiry, 5-attempt lockout, 60-second resend cooldown, hashed OTP storage, CSRF protection, database-backed rate limiting, and real HTML email delivery (SMTP, Resend, or SendGrid).
 - **Administrator Console (`/admin/login`, `/admin/dashboard`):** Role-based access control, full Event CRUD, open/close registration toggles, category management, participant search & modal viewer, Chart.js visualizations, audit trail viewer, and in-memory CSV exports (`csv.writer` + `csv.DictWriter`).
 - **One-Command Data Migration:** Non-destructive backup and idempotent import from legacy local JSON/TXT files into MongoDB Atlas via `migrate_to_mongodb.py`.
 
@@ -114,6 +114,13 @@ python migrate_to_mongodb.py
 | `ADMIN_USERNAME` | Administrator login username | `admin` |
 | `ADMIN_EMAIL` | Administrator login email | `admin@eventease.edu` |
 | `ADMIN_PASSWORD` | Administrator password (or `ADMIN_PASSWORD_HASH`) | `YourStrongPassword` |
+| `EMAIL_PROVIDER` | Live OTP email transport (`smtp`, `resend`, `sendgrid`) | `smtp` |
+| `SMTP_HOST` | SMTP server hostname (when `EMAIL_PROVIDER=smtp`) | `smtp.gmail.com` |
+| `SMTP_PORT` | SMTP port (`587` STARTTLS or `465` SSL) | `587` |
+| `SMTP_USERNAME` | SMTP authentication username | `your-email@gmail.com` |
+| `SMTP_PASSWORD` | SMTP password or Gmail App Password | `app-password` |
+| `EMAIL_FROM` | Sender address shown on OTP emails | `EventEase <noreply@domain.com>` |
+| `EMAIL_API_KEY` | API key when `EMAIL_PROVIDER` is `resend` or `sendgrid` | `re_xxxxxxxxx` |
 
 ---
 

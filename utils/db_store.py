@@ -5,7 +5,7 @@ activity logging, contact inquiries, and in-memory CSV exports.
 """
 
 import csv
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import io
 import re
 import uuid
@@ -547,3 +547,119 @@ def build_participants_csv_bytes(event: dict, registrations: list[dict]) -> tupl
     byte_buf = io.BytesIO(text_buf.getvalue().encode("utf-8-sig"))
     byte_buf.seek(0)
     return byte_buf, filename
+
+
+# ---------------------------------------------------------------------------
+# OTP Records & Rate Limits (Serverless-Safe MongoDB Persistence)
+# ---------------------------------------------------------------------------
+
+def cleanup_expired_otps() -> None:
+    """Remove expired or stale verified OTP records safely."""
+    db = get_db()
+    cutoff = datetime.now(timezone.utc) - timedelta(hours=1)
+    db.otp_records.delete_many({"expires_at_dt": {"$lt": cutoff}})
+
+
+def get_latest_active_otp(email: str, purpose: str) -> dict | None:
+    """Fetch the most recent non-invalidated, unverified OTP record for (email, purpose)."""
+    db = get_db()
+    doc = db.otp_records.find_one(
+        {
+            "email": email.strip().lower(),
+            "purpose": purpose,
+            "verified": False,
+            "invalidated": False,
+        },
+        sort=[("created_at_dt", DESCENDING)],
+    )
+    return _serialize_doc(doc)
+
+
+def get_otp_record_by_id(otp_id: str) -> dict | None:
+    """Fetch an OTP record by its public otp_id."""
+    db = get_db()
+    doc = db.otp_records.find_one({"otp_id": str(otp_id)})
+    return _serialize_doc(doc)
+
+
+def invalidate_previous_otps(email: str, purpose: str) -> None:
+    """Mark all prior unverified OTPs for (email, purpose) as invalidated."""
+    db = get_db()
+    db.otp_records.update_many(
+        {"email": email.strip().lower(), "purpose": purpose, "verified": False, "invalidated": False},
+        {"$set": {"invalidated": True}},
+    )
+
+
+def create_otp_record(record: dict) -> dict:
+    """Insert a hashed OTP record into MongoDB otp_records."""
+    db = get_db()
+    now_dt = datetime.now(timezone.utc)
+    expires_dt = datetime.fromisoformat(record["expires_at"])
+    doc = {
+        **record,
+        "created_at_dt": now_dt,
+        "expires_at_dt": expires_dt,
+    }
+    res = db.otp_records.insert_one(doc)
+    doc["_id"] = res.inserted_id
+    return _serialize_doc(doc)
+
+
+def invalidate_otp_record(otp_id: str) -> None:
+    """Invalidate a single OTP record by otp_id."""
+    db = get_db()
+    db.otp_records.update_one({"otp_id": str(otp_id)}, {"$set": {"invalidated": True}})
+
+
+def increment_otp_failed_attempts(otp_id: str, max_attempts: int = 5) -> dict | None:
+    """Atomically increment failed_attempts and invalidate if max_attempts reached."""
+    db = get_db()
+    updated = db.otp_records.find_one_and_update(
+        {"otp_id": str(otp_id), "verified": False, "invalidated": False},
+        {"$inc": {"failed_attempts": 1}},
+        return_document=ReturnDocument.AFTER,
+    )
+    if updated is None:
+        return None
+    if int(updated.get("failed_attempts", 0)) >= max_attempts:
+        updated = db.otp_records.find_one_and_update(
+            {"otp_id": str(otp_id)},
+            {"$set": {"invalidated": True}},
+            return_document=ReturnDocument.AFTER,
+        )
+    return _serialize_doc(updated)
+
+
+def mark_otp_verified_atomic(otp_id: str) -> dict | None:
+    """Atomically transition verified False->True to prevent replay attacks."""
+    db = get_db()
+    prev = db.otp_records.find_one_and_update(
+        {"otp_id": str(otp_id), "verified": False, "invalidated": False},
+        {"$set": {"verified": True, "verified_at": datetime.now(timezone.utc).isoformat()}},
+        return_document=ReturnDocument.BEFORE,
+    )
+    return _serialize_doc(prev)
+
+
+def check_and_increment_rate_limit(bucket_key: str, max_hits: int, window_seconds: int) -> tuple[bool, int]:
+    """Serverless-safe fixed-window rate limiter stored in MongoDB rate_limits."""
+    db = get_db()
+    now_ts = int(datetime.now(timezone.utc).timestamp())
+    doc = db.rate_limits.find_one({"bucket_key": bucket_key})
+
+    if doc is None or int(doc.get("reset_at", 0)) <= now_ts:
+        reset_at = now_ts + window_seconds
+        db.rate_limits.update_one(
+            {"bucket_key": bucket_key},
+            {"$set": {"count": 1, "reset_at": reset_at}},
+            upsert=True,
+        )
+        return True, 0
+
+    if int(doc.get("count", 0)) >= max_hits:
+        retry_after = max(1, int(doc["reset_at"]) - now_ts)
+        return False, retry_after
+
+    db.rate_limits.update_one({"bucket_key": bucket_key}, {"$inc": {"count": 1}})
+    return True, 0

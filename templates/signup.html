@@ -11,7 +11,7 @@
             <div class="col-md-8">
               <div class="editorial-tag mb-3">
                 <span class="editorial-tag-dot"></span>
-                <span>Student Onboarding</span>
+                <span>Student Onboarding // Live Email OTP</span>
               </div>
               <h1 class="display-6 fw-bold mb-0">Join EventEase</h1>
             </div>
@@ -20,67 +20,120 @@
             </div>
           </div>
 
-          <form method="POST" action="{{ url_for('auth.signup') }}" class="row g-3">
-            <div class="col-md-6">
-              <label class="form-label" for="signupName">Full Name</label>
-              <input id="signupName" name="full_name" type="text" class="ee-input" value="{{ form_data.get('full_name', '') }}" placeholder="Priya Krishnan" required />
-            </div>
+          <!-- STEP 1: Student Details -->
+          <div id="signupStepOne">
+            <div id="signupFormStatus" class="otp-status-box d-none mb-3" role="alert"></div>
 
-            <div class="col-md-6">
-              <label class="form-label" for="signupStudentId">Student ID</label>
-              <input id="signupStudentId" name="student_id" type="text" class="ee-input" value="{{ form_data.get('student_id', '') }}" placeholder="STU2026105" required />
-            </div>
+            <form id="signupDetailsForm" method="POST" action="{{ url_for('auth.signup') }}" class="row g-3">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
 
-            <div class="col-md-6">
-              <label class="form-label" for="signupEmail">College Email</label>
-              <input id="signupEmail" name="email" type="email" class="ee-input" value="{{ form_data.get('email', '') }}" placeholder="priya@campus.edu" required />
-            </div>
+              <div class="col-md-6">
+                <label class="form-label" for="signupName">Full Name</label>
+                <input id="signupName" name="full_name" type="text" class="ee-input" value="{{ form_data.get('full_name', '') }}" placeholder="Priya Krishnan" required />
+              </div>
 
-            <div class="col-md-6">
-              <label class="form-label" for="signupPhone">Phone Number</label>
-              <input id="signupPhone" name="phone" type="tel" class="ee-input" value="{{ form_data.get('phone', '') }}" placeholder="+91 98765 00000" required />
-            </div>
+              <div class="col-md-6">
+                <label class="form-label" for="signupStudentId">Student ID</label>
+                <input id="signupStudentId" name="student_id" type="text" class="ee-input" value="{{ form_data.get('student_id', '') }}" placeholder="STU2026105" required />
+              </div>
 
-            <div class="col-md-6">
-              <label class="form-label" for="signupDept">Department</label>
-              <select id="signupDept" name="department" class="ee-select" required>
-                <option value="">Select Department</option>
-                {% for dept in departments %}
-                  <option value="{{ dept }}" {% if form_data.get('department') == dept %}selected{% endif %}>{{ dept }}</option>
-                {% endfor %}
-              </select>
-            </div>
+              <div class="col-md-6">
+                <label class="form-label" for="signupEmail">Email Address</label>
+                <input id="signupEmail" name="email" type="email" class="ee-input" value="{{ form_data.get('email', '') }}" placeholder="priya@campus.edu" required />
+              </div>
 
-            <div class="col-md-6">
-              <label class="form-label" for="signupYear">Year of Study</label>
-              <select id="signupYear" name="year" class="ee-select" required>
-                <option value="">Select Year</option>
-                {% for yr in years %}
-                  <option value="{{ yr }}" {% if form_data.get('year') == yr %}selected{% endif %}>{{ yr }}</option>
-                {% endfor %}
-              </select>
-            </div>
+              <div class="col-md-6">
+                <label class="form-label" for="signupPhone">Phone Number</label>
+                <input id="signupPhone" name="phone" type="tel" class="ee-input" value="{{ form_data.get('phone', '') }}" placeholder="+91 98765 00000" required />
+              </div>
 
-            <div class="col-md-6">
-              <label class="form-label" for="signupPassword">Password</label>
-              <input id="signupPassword" name="password" type="password" class="ee-input" placeholder="Minimum 6 characters" minlength="6" required />
-            </div>
+              <div class="col-md-6">
+                <label class="form-label" for="signupDept">Department</label>
+                <select id="signupDept" name="department" class="ee-select" required>
+                  <option value="">Select Department</option>
+                  {% for dept in departments %}
+                    <option value="{{ dept }}" {% if form_data.get('department') == dept %}selected{% endif %}>{{ dept }}</option>
+                  {% endfor %}
+                </select>
+              </div>
 
-            <div class="col-md-6">
-              <label class="form-label" for="signupConfirm">Confirm Password</label>
-              <input id="signupConfirm" name="confirm_password" type="password" class="ee-input" placeholder="Re-enter password" minlength="6" required />
-            </div>
+              <div class="col-md-6">
+                <label class="form-label" for="signupYear">Academic Year</label>
+                <select id="signupYear" name="year" class="ee-select" required>
+                  <option value="">Select Year</option>
+                  {% for yr in years %}
+                    <option value="{{ yr }}" {% if form_data.get('year') == yr %}selected{% endif %}>{{ yr }}</option>
+                  {% endfor %}
+                </select>
+              </div>
 
-            <div class="col-12 mt-4">
-              <button type="submit" class="btn-ee-primary w-100 py-3">
-                <span>Create Student Account</span>
-                <i data-lucide="arrow-up-right" width="16" height="16"></i>
+              <div class="col-md-6">
+                <label class="form-label" for="signupPassword">Password</label>
+                <input id="signupPassword" name="password" type="password" class="ee-input" placeholder="Minimum 6 characters" minlength="6" required />
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label" for="signupConfirm">Confirm Password</label>
+                <input id="signupConfirm" name="confirm_password" type="password" class="ee-input" placeholder="Re-enter password" minlength="6" required />
+              </div>
+
+              <div class="col-12 mt-4">
+                <button id="signupSendOtpBtn" type="submit" class="btn-ee-primary w-100 py-3">
+                  <span>Send Verification Code</span>
+                  <i data-lucide="mail-check" width="16" height="16"></i>
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- STEP 2: 6-Digit Email OTP Verification -->
+          <div id="signupStepTwo" class="d-none">
+            <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-4">
+              <div>
+                <div class="font-sub text-uppercase text-lime small fw-bold mb-1" style="letter-spacing: 0.1em;">Step 02 // Verify Email</div>
+                <p class="text-muted small mb-0">
+                  Enter the 6-digit code sent to <strong id="signupMaskedEmail" class="text-bone">your email</strong>. Valid for 5 minutes.
+                </p>
+              </div>
+              <button id="signupBackToFormBtn" type="button" class="btn-ee-secondary btn-ee-sm flex-shrink-0">
+                <i data-lucide="arrow-left" width="14" height="14"></i>
+                <span>Edit Details</span>
               </button>
             </div>
-          </form>
+
+            <div id="signupOtpStatus" class="otp-status-box d-none mb-3" role="alert"></div>
+
+            <form id="signupOtpVerifyForm" class="d-flex flex-column gap-4">
+              <div class="otp-digit-grid" aria-label="6-digit verification code">
+                <input type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" autocomplete="one-time-code" class="otp-digit-input" aria-label="Digit 1" />
+                <input type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" class="otp-digit-input" aria-label="Digit 2" />
+                <input type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" class="otp-digit-input" aria-label="Digit 3" />
+                <input type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" class="otp-digit-input" aria-label="Digit 4" />
+                <input type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" class="otp-digit-input" aria-label="Digit 5" />
+                <input type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" class="otp-digit-input" aria-label="Digit 6" />
+              </div>
+
+              <button id="signupVerifyOtpBtn" type="submit" class="btn-ee-primary w-100 py-3">
+                <span>Verify &amp; Create Account</span>
+                <i data-lucide="shield-check" width="16" height="16"></i>
+              </button>
+
+              <div class="d-flex justify-content-between align-items-center pt-2 border-top border-hairline small">
+                <span class="text-muted">Cooldown: <strong id="signupResendTimer" class="text-lime">Resend in 60s</strong></span>
+                <button id="signupResendOtpBtn" type="button" class="btn-ee-secondary btn-ee-sm" disabled>
+                  <i data-lucide="rotate-cw" width="14" height="14"></i>
+                  <span>Resend OTP</span>
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       </div>
     </div>
   </div>
 </section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/otp.js') }}"></script>
 {% endblock %}

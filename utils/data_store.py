@@ -116,6 +116,42 @@ def cancel_registration_atomic(
     return _backend().cancel_registration_atomic(registration_id, student_id=student_id, is_admin=is_admin)
 
 
+def cleanup_expired_otps() -> None:
+    _backend().cleanup_expired_otps()
+
+
+def get_latest_active_otp(email: str, purpose: str) -> dict | None:
+    return _backend().get_latest_active_otp(email, purpose)
+
+
+def get_otp_record_by_id(otp_id: str) -> dict | None:
+    return _backend().get_otp_record_by_id(otp_id)
+
+
+def invalidate_previous_otps(email: str, purpose: str) -> None:
+    _backend().invalidate_previous_otps(email, purpose)
+
+
+def create_otp_record(record: dict) -> dict:
+    return _backend().create_otp_record(record)
+
+
+def invalidate_otp_record(otp_id: str) -> None:
+    _backend().invalidate_otp_record(otp_id)
+
+
+def increment_otp_failed_attempts(otp_id: str, max_attempts: int = 5) -> dict | None:
+    return _backend().increment_otp_failed_attempts(otp_id, max_attempts=max_attempts)
+
+
+def mark_otp_verified_atomic(otp_id: str) -> dict | None:
+    return _backend().mark_otp_verified_atomic(otp_id)
+
+
+def check_and_increment_rate_limit(bucket_key: str, max_hits: int, window_seconds: int) -> tuple[bool, int]:
+    return _backend().check_and_increment_rate_limit(bucket_key, max_hits, window_seconds)
+
+
 def build_participants_csv_bytes(event: dict, registrations: list[dict]) -> tuple[io.BytesIO, str]:
     """Generate participant CSV in memory using csv.writer + csv.DictWriter and log to active backend."""
     safe_slug = re.sub(r"[^a-zA-Z0-9_-]+", "_", event.get("title", "event")).strip("_").lower()
@@ -181,4 +217,13 @@ __all__ = [
     "register_student_for_event_atomic",
     "cancel_registration_atomic",
     "build_participants_csv_bytes",
+    "cleanup_expired_otps",
+    "get_latest_active_otp",
+    "get_otp_record_by_id",
+    "invalidate_previous_otps",
+    "create_otp_record",
+    "invalidate_otp_record",
+    "increment_otp_failed_attempts",
+    "mark_otp_verified_atomic",
+    "check_and_increment_rate_limit",
 ]
