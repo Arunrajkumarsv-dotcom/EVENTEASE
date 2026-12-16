@@ -160,12 +160,40 @@ def delete_category_record(category_name: str) -> tuple[bool, str]:
 # Students
 # ---------------------------------------------------------------------------
 
+_PASSWORD_HASH_KEYS = ("password_hash", "passwordHash", "hashed_password", "password")
+
+
+def _normalize_student_doc(doc: dict | None, include_password_hash: bool = False) -> dict | None:
+    """Serialize a MongoDB student document with safe fallback for legacy field names."""
+    if doc is None:
+        return None
+    strip = () if include_password_hash else _PASSWORD_HASH_KEYS
+    clean = _serialize_doc(doc, strip_fields=strip)
+    if clean is None:
+        return None
+
+    raw_sid = clean.get("student_id") or clean.get("studentId") or clean.get("id") or ""
+    raw_email = clean.get("email") or clean.get("college_email") or clean.get("email_address") or ""
+    raw_name = clean.get("full_name") or clean.get("name") or clean.get("student_name") or ""
+
+    clean["student_id"] = str(raw_sid).strip().upper()
+    clean["email"] = str(raw_email).strip().lower()
+    clean["full_name"] = str(raw_name).strip()
+
+    if include_password_hash and not clean.get("password_hash"):
+        for candidate_key in ("passwordHash", "hashed_password", "password"):
+            candidate_val = clean.get(candidate_key)
+            if isinstance(candidate_val, str) and candidate_val.startswith(("scrypt:", "pbkdf2:", "$2a$", "$2b$", "$2y$")):
+                clean["password_hash"] = candidate_val
+                break
+    return clean
+
+
 def get_all_students(include_password_hash: bool = False) -> list[dict]:
     """Load all student documents from MongoDB students collection."""
     db = get_db()
-    strip = () if include_password_hash else ("password_hash",)
     docs = db.students.find({}).sort("student_id", ASCENDING)
-    return [_serialize_doc(doc, strip_fields=strip) for doc in docs]
+    return [_normalize_student_doc(doc, include_password_hash=include_password_hash) for doc in docs]
 
 
 def find_student_by_identifier(identifier: str, include_password_hash: bool = True) -> dict | None:
@@ -181,16 +209,18 @@ def find_student_by_identifier(identifier: str, include_password_hash: bool = Tr
         ]
     })
     if doc is None:
-        # Fallback for legacy/migrated documents stored with mixed casing or accidental whitespace
+        # Fallback for legacy/migrated documents stored with mixed casing, whitespace, or alternate field names
         ci_pattern = {"$regex": f"^\\s*{re.escape(ident)}\\s*$", "$options": "i"}
         doc = db.students.find_one({
             "$or": [
                 {"email": ci_pattern},
+                {"college_email": ci_pattern},
+                {"email_address": ci_pattern},
                 {"student_id": ci_pattern},
+                {"studentId": ci_pattern},
             ]
         })
-    strip = () if include_password_hash else ("password_hash",)
-    return _serialize_doc(doc, strip_fields=strip)
+    return _normalize_student_doc(doc, include_password_hash=include_password_hash)
 
 
 def create_student_record(student_data: dict) -> tuple[bool, str, dict | None]:
@@ -211,11 +241,15 @@ def create_student_record(student_data: dict) -> tuple[bool, str, dict | None]:
             {"email": clean_email},
             {"student_id": clean_sid},
             {"email": email_ci},
+            {"college_email": email_ci},
+            {"email_address": email_ci},
             {"student_id": sid_ci},
+            {"studentId": sid_ci},
         ]
     })
     if existing:
-        if (existing.get("email") or "").strip().lower() == clean_email:
+        existing_norm = _normalize_student_doc(existing, include_password_hash=False)
+        if existing_norm and existing_norm.get("email") == clean_email:
             return False, "An account with this college email already exists.", None
         return False, "An account with this Student ID already exists.", None
 
@@ -227,7 +261,7 @@ def create_student_record(student_data: dict) -> tuple[bool, str, dict | None]:
             actor=payload["student_id"],
             details=f"Registered new student account: {payload['full_name']} ({payload['email']})",
         )
-        return True, "Account created successfully!", _serialize_doc(payload, strip_fields=("password_hash",))
+        return True, "Account created successfully!", _normalize_student_doc(payload, include_password_hash=False)
     except DuplicateKeyError:
         return False, "An account with this email or Student ID already exists.", None
 

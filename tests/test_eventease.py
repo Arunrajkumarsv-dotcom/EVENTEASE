@@ -313,6 +313,17 @@ class EventEaseMongoTestCase(unittest.TestCase, _OTPTestHelpers):
             "phone": "+91 99999 88888",
             "created_at": "2026-10-01 10:00:00",
         })
+        # Seed a legacy-schema document with alternate field names (studentId, college_email, passwordHash, name)
+        self.db.students.insert_one({
+            "studentId": "stu2026886",
+            "name": "Compat Schema Student",
+            "college_email": "Compat.User@Campus.EDU",
+            "passwordHash": generate_password_hash("CompatPass@88"),
+            "department": "Information Technology",
+            "year": "3rd Year",
+            "phone": "+91 98888 66666",
+            "created_at": "2026-09-15 10:00:00",
+        })
         # Also test null password_hash defensive handling
         self.db.students.insert_one({
             "student_id": "STU2026887",
@@ -332,6 +343,30 @@ class EventEaseMongoTestCase(unittest.TestCase, _OTPTestHelpers):
             headers={"X-CSRF-Token": csrf},
         )
         self.assertEqual(res_broken.status_code, 401)
+
+        # Unregistered Student ID returns 401
+        res_missing_sid = self.client.post(
+            "/auth/send-login-otp",
+            json={"identifier": "STU9999999", "password": "Password123"},
+            headers={"X-CSRF-Token": csrf},
+        )
+        self.assertEqual(res_missing_sid.status_code, 401)
+
+        # Legacy alternate-schema record login via Student ID + dashboard refresh + logout protection
+        dash_compat = self._login_student_via_otp("  STU2026886  ", "CompatPass@88")
+        self.assertIn(b"Welcome, Compat Schema Student", dash_compat.data)
+        self.assertNotIn(b"passwordHash", dash_compat.data)
+        self.assertNotIn(b"scrypt:", dash_compat.data)
+
+        # Refresh after successful login keeps student authenticated
+        refreshed = self.client.get("/student/dashboard", follow_redirects=False)
+        self.assertEqual(refreshed.status_code, 200)
+
+        # Logout clears session & protected route redirects to /login
+        self.client.get("/logout")
+        after_logout = self.client.get("/student/dashboard", follow_redirects=False)
+        self.assertEqual(after_logout.status_code, 302)
+        self.assertIn("/login", after_logout.location)
 
         # Case-insensitive & whitespace email login -> OTP -> dashboard
         dash_email = self._login_student_via_otp("  legacy.student@campus.edu  ", "LegacyPass@99")

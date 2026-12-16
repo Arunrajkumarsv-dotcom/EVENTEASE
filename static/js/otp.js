@@ -211,6 +211,7 @@
       try {
         const res = await fetch(config.sendEndpoint, {
           method: "POST",
+          credentials: "same-origin",
           headers: {
             "Content-Type": "application/json",
             "X-CSRF-Token": getCsrfToken(),
@@ -288,6 +289,7 @@
       try {
         const res = await fetch(config.verifyEndpoint, {
           method: "POST",
+          credentials: "same-origin",
           headers: {
             "Content-Type": "application/json",
             "X-CSRF-Token": getCsrfToken(),
