@@ -847,11 +847,19 @@ code {
 .modal-header.ee-modal-header {
   border-bottom: 1px solid var(--border-hairline);
   padding: 20px 24px;
+  flex-shrink: 0;
 }
 
 .modal-footer.ee-modal-footer {
   border-top: 1px solid var(--border-hairline);
   padding: 16px 24px;
+  flex-shrink: 0;
+}
+
+.modal-dialog-scrollable .modal-body {
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .btn-close-white {
