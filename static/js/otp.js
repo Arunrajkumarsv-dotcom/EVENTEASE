@@ -234,6 +234,12 @@
           return;
         }
 
+        if (data.bypass_otp || data.redirect_url) {
+          setStatus(statusBox, "success", data.message || "Signed in! Redirecting...");
+          window.location.href = data.redirect_url || "/student/dashboard";
+          return;
+        }
+
         currentOtpId = data.otp_id || "";
         currentEmail = payload.email || "";
 

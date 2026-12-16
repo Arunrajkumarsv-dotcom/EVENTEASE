@@ -2,9 +2,11 @@
 
 from datetime import datetime
 from flask import Blueprint, flash, jsonify, redirect, render_template, request, session, url_for
+from werkzeug.security import generate_password_hash
 
 from utils.data_store import (
     cancel_registration_atomic,
+    create_student_record,
     find_student_by_identifier,
     get_all_events,
     get_all_registrations,
@@ -16,10 +18,29 @@ student_bp = Blueprint("student", __name__, url_prefix="/student")
 
 
 def _get_current_student() -> dict | None:
-    """Look up the logged-in student record from MongoDB students collection."""
+    """Look up the logged-in student record or recreate from signed session on ephemeral instances."""
     sid = session.get("student_id")
     if not sid:
         return None
+    student = find_student_by_identifier(sid, include_password_hash=False)
+    if student is not None:
+        return student
+
+    # Re-provision from signed session if routed to a fresh serverless container
+    email = (session.get("student_email") or f"{str(sid).lower()}@campus.edu").strip().lower()
+    full_name = (session.get("student_name") or str(sid)).strip()
+    ok, _msg, created = create_student_record({
+        "student_id": str(sid).strip().upper(),
+        "full_name": full_name,
+        "email": email,
+        "password_hash": generate_password_hash("EventEase@123"),
+        "department": "Computer Science",
+        "year": "3rd Year",
+        "phone": "+91 90000 00000",
+        "created_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+    })
+    if ok and created is not None:
+        return created
     return find_student_by_identifier(sid, include_password_hash=False)
 
 

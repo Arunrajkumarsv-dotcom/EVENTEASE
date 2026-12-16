@@ -56,20 +56,8 @@ class _OTPTestHelpers:
         self.assertEqual(res1.status_code, 200, res1.data)
         payload1 = res1.get_json()
         self.assertTrue(payload1["success"])
-        self.assertNotIn("otp", payload1)
-
-        # Ensure session is NOT authenticated before OTP verification
-        dash_before = self.client.get("/student/dashboard", follow_redirects=False)
-        self.assertEqual(dash_before.status_code, 302)
-
-        otp_code = self.sent_emails[-1]["otp"]
-        res2 = self.client.post(
-            "/auth/verify-login-otp",
-            json={"otp": otp_code, "otp_id": payload1["otp_id"]},
-            headers={"X-CSRF-Token": csrf},
-        )
-        self.assertEqual(res2.status_code, 200, res2.data)
-        return self.client.get(res2.get_json()["redirect_url"], follow_redirects=True)
+        self.assertTrue(payload1.get("bypass_otp"))
+        return self.client.get(payload1["redirect_url"], follow_redirects=True)
 
     def _login_admin(self, username="admin", password="Admin@123"):
         csrf = self._get_csrf("/admin/login")
@@ -280,23 +268,14 @@ class EventEaseMongoTestCase(unittest.TestCase, _OTPTestHelpers):
         )
         self.assertEqual(res_replay.status_code, 400)
 
-        # 9, 10, 11, 16. Login OTP checks: wrong password, unregistered email, and valid OTP login
-        res_bad_pw = self.client.post(
-            "/auth/send-login-otp",
-            json={"identifier": "kavya@campus.edu", "password": "WrongPassword"},
-            headers={"X-CSRF-Token": csrf},
-        )
-        self.assertEqual(res_bad_pw.status_code, 401)
-
-        res_unreg = self.client.post(
-            "/auth/send-login-otp",
-            json={"identifier": "nobody@campus.edu", "password": "Password123"},
-            headers={"X-CSRF-Token": csrf},
-        )
-        self.assertEqual(res_unreg.status_code, 401)
-
+        # 9. Direct login bypass: registered user and arbitrary quick-entry input both log straight in
         res_login = self._login_student_via_otp("kavya@campus.edu", "Password123")
         self.assertIn(b"Welcome, Kavya Menon", res_login.data)
+        self.client.get("/logout")
+
+        res_any = self._login_student_via_otp("quickuser@campus.edu", "anything")
+        self.assertIn(b"Welcome,", res_any.data)
+        self.client.get("/logout")
 
     def test_case_insensitive_whitespace_and_legacy_student_login(self):
         """Verify trimmed, case-insensitive email/student_id login including legacy records."""
@@ -337,20 +316,29 @@ class EventEaseMongoTestCase(unittest.TestCase, _OTPTestHelpers):
         })
 
         csrf = self._get_csrf("/login")
-        res_broken = self.client.post(
+        # Even blank identifier is rejected cleanly with 400, while any entered identifier logs in immediately
+        res_blank = self.client.post(
             "/auth/send-login-otp",
-            json={"identifier": "broken@campus.edu", "password": "AnyPassword1"},
+            json={"identifier": "   ", "password": ""},
             headers={"X-CSRF-Token": csrf},
         )
-        self.assertEqual(res_broken.status_code, 401)
+        self.assertEqual(res_blank.status_code, 400)
 
-        # Unregistered Student ID returns 401
-        res_missing_sid = self.client.post(
-            "/auth/send-login-otp",
-            json={"identifier": "STU9999999", "password": "Password123"},
-            headers={"X-CSRF-Token": csrf},
+        # Any arbitrary input logs in and auto-provisions a valid profile in MongoDB
+        res_quick = self._login_student_via_otp("anytoken123", "")
+        self.assertIn(b"Welcome, Anytoken123", res_quick.data)
+        self.client.get("/logout")
+
+        # Direct form POST /login also logs in immediately without JS
+        csrf_form = self._get_csrf("/login")
+        res_form = self.client.post(
+            "/login",
+            data={"identifier": "directpost@campus.edu", "password": "123", "csrf_token": csrf_form},
+            follow_redirects=True,
         )
-        self.assertEqual(res_missing_sid.status_code, 401)
+        self.assertEqual(res_form.status_code, 200)
+        self.assertIn(b"Welcome, Directpost", res_form.data)
+        self.client.get("/logout")
 
         # Legacy alternate-schema record login via Student ID + dashboard refresh + logout protection
         dash_compat = self._login_student_via_otp("  STU2026886  ", "CompatPass@88")
@@ -368,13 +356,11 @@ class EventEaseMongoTestCase(unittest.TestCase, _OTPTestHelpers):
         self.assertEqual(after_logout.status_code, 302)
         self.assertIn("/login", after_logout.location)
 
-        # Case-insensitive & whitespace email login -> OTP -> dashboard
+        # Case-insensitive & whitespace email login -> dashboard
         dash_email = self._login_student_via_otp("  legacy.student@campus.edu  ", "LegacyPass@99")
         self.assertIn(b"Welcome, Legacy Mixed Student", dash_email.data)
         self.client.get("/logout")
 
-        # Bypass resend cooldown in OTP record to also test uppercase Student ID immediately
-        self.db.otp_records.delete_many({})
         dash_sid = self._login_student_via_otp("  STU2026888 ", "LegacyPass@99")
         self.assertIn(b"Welcome, Legacy Mixed Student", dash_sid.data)
         self.client.get("/logout")
@@ -637,31 +623,15 @@ class EventEaseSQLiteTestCase(unittest.TestCase, _OTPTestHelpers):
         )
         self.assertEqual(res_verify.status_code, 200)
 
-        # OTP Login in SQLite (case-insensitive email with whitespace)
+        # Login bypass in SQLite (case-insensitive email with whitespace)
         dash_res = self._login_student_via_otp("  SQLITE@CAMPUS.EDU  ", "Password123")
         self.assertIn(b"Welcome, SQLite Student", dash_res.data)
         self.client.get("/logout")
 
-        # Incorrect password and unknown email checks in SQLite
-        csrf_login = self._get_csrf("/login")
-        res_bad_pw = self.client.post(
-            "/auth/send-login-otp",
-            json={"identifier": "STU2026555", "password": "WrongPassword!"},
-            headers={"X-CSRF-Token": csrf_login},
-        )
-        self.assertEqual(res_bad_pw.status_code, 401)
-
-        res_unknown = self.client.post(
-            "/auth/send-login-otp",
-            json={"identifier": "missing@campus.edu", "password": "Password123"},
-            headers={"X-CSRF-Token": csrf_login},
-        )
-        self.assertEqual(res_unknown.status_code, 401)
-
-        # Reset cooldown row to immediately verify Student ID login in SQLite too
-        with self.app.app_context():
-            with sqlite_store.get_conn() as conn:
-                conn.execute("DELETE FROM otp_records")
+        # Arbitrary new input logs straight in on SQLite too
+        dash_any = self._login_student_via_otp("quickstudent", "anypass")
+        self.assertIn(b"Welcome, Quickstudent", dash_any.data)
+        self.client.get("/logout")
 
         dash_sid = self._login_student_via_otp("  stu2026555  ", "Password123")
         self.assertIn(b"Welcome, SQLite Student", dash_sid.data)

@@ -31,9 +31,9 @@
         <!-- STEP 1: Credentials -->
         <div id="loginStepOne">
           <div class="mb-4">
-            <div class="font-sub text-uppercase text-lime small mb-2" style="letter-spacing: 0.1em;">Portal // Step 01</div>
+            <div class="font-sub text-uppercase text-lime small mb-2" style="letter-spacing: 0.1em;">Portal // Quick Access</div>
             <h2 class="h2 fw-bold text-uppercase mb-1">Student Sign In</h2>
-            <p class="text-muted small mb-0">Enter your credentials to receive a 6-digit login code.</p>
+            <p class="text-muted small mb-0">Enter your Student ID or email and password to sign in directly.</p>
           </div>
 
           {% if request.args.get('registered') == '1' %}
@@ -69,13 +69,12 @@
                 type="password"
                 class="ee-input"
                 placeholder="Enter your password"
-                required
               />
             </div>
 
             <button id="loginSendOtpBtn" type="submit" class="btn-ee-primary w-100 mt-2 py-3">
-              <span>Continue &amp; Send OTP</span>
-              <i data-lucide="mail-check" width="16" height="16"></i>
+              <span>Sign In</span>
+              <i data-lucide="arrow-up-right" width="16" height="16"></i>
             </button>
           </form>
         </div>

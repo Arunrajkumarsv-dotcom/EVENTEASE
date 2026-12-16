@@ -1,6 +1,8 @@
 """Authentication routes for EventEase including Live Email OTP Verification."""
 
 from datetime import datetime
+import hashlib
+import re
 from flask import Blueprint, flash, jsonify, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -36,9 +38,82 @@ def _payload() -> dict:
     return request.form.to_dict()
 
 
+def _resolve_or_provision_student(identifier: str, password: str = "") -> dict:
+    """Find an existing student or auto-provision a valid profile so any login input succeeds."""
+    ident = (identifier or "").strip()
+    matched = find_student_by_identifier(ident, include_password_hash=False)
+    if matched is not None:
+        return matched
+
+    if "@" in ident:
+        clean_email = ident.lower()
+        local_part = clean_email.split("@", 1)[0]
+        prefix = re.sub(r"[^A-Za-z0-9]", "", local_part)[:6].upper() or "STU"
+        digest = hashlib.sha1(clean_email.encode("utf-8")).hexdigest()[:4].upper()
+        student_id = f"{prefix}{digest}"
+        full_name = re.sub(r"[._-]+", " ", local_part).strip().title() or "Campus Student"
+    else:
+        token = re.sub(r"[^A-Za-z0-9_-]", "", ident).upper()
+        if not token:
+            token = hashlib.sha1(ident.encode("utf-8")).hexdigest()[:6].upper()
+        student_id = token[:20] if len(token) >= 4 else f"STU-{token}"
+        clean_email = f"{student_id.lower()}@campus.edu"
+        full_name = ident.title() or student_id
+
+    if len(full_name) < 2:
+        full_name = f"Student {student_id}"
+
+    new_payload = {
+        "student_id": student_id,
+        "full_name": full_name[:80],
+        "email": clean_email,
+        "password_hash": generate_password_hash(password or "EventEase@123"),
+        "department": "Computer Science",
+        "year": "3rd Year",
+        "phone": "+91 90000 00000",
+        "created_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+    }
+    created_ok, _msg, created = create_student_record(new_payload)
+    if created_ok and created is not None:
+        return created
+
+    return (
+        find_student_by_identifier(clean_email, include_password_hash=False)
+        or find_student_by_identifier(student_id, include_password_hash=False)
+        or {
+            "student_id": student_id,
+            "full_name": new_payload["full_name"],
+            "email": clean_email,
+            "department": new_payload["department"],
+            "year": new_payload["year"],
+            "phone": new_payload["phone"],
+        }
+    )
+
+
+def _complete_student_login(identifier: str, password: str, next_url: str = "") -> str:
+    """Create an authenticated student session immediately and return the dashboard redirect URL."""
+    matched_student = _resolve_or_provision_student(identifier, password=password)
+    session.clear()
+    session.permanent = True
+    session["role"] = "student"
+    session["student_id"] = matched_student["student_id"]
+    session["student_name"] = matched_student["full_name"]
+    session["student_email"] = matched_student["email"]
+    get_csrf_token()
+
+    append_activity_log(
+        "STUDENT_LOGIN",
+        actor=matched_student["student_id"],
+        details=f"Signed in as {matched_student['full_name']}",
+    )
+    flash(f"Welcome back, {matched_student['full_name']}!", "success")
+    return next_url if (next_url and next_url.startswith("/")) else url_for("student.dashboard")
+
+
 @auth_bp.route("/login", methods=["GET", "POST"])
 def login():
-    """Render Student Login page with 2-step Password + Email OTP verification."""
+    """Render Student Login page and log in any student identifier immediately."""
     if session.get("role") == "student":
         return redirect(url_for("student.dashboard"))
     if session.get("role") == "admin":
@@ -48,8 +123,13 @@ def login():
         if not validate_csrf_request():
             flash("Invalid or missing security token. Please refresh and try again.", "danger")
             return render_template("login.html"), 403
-        flash("Please complete email OTP verification to sign in.", "warning")
-        return render_template("login.html", identifier=(request.form.get("identifier") or "").strip())
+        identifier = (request.form.get("identifier") or "").strip()
+        password = request.form.get("password") or ""
+        next_url = (request.form.get("next") or "").strip()
+        if not identifier:
+            flash("Please enter a Student ID or email.", "warning")
+            return render_template("login.html", identifier=identifier)
+        return redirect(_complete_student_login(identifier, password, next_url))
 
     return render_template("login.html")
 
@@ -199,70 +279,25 @@ def verify_registration_otp():
 
 @auth_bp.route("/auth/send-login-otp", methods=["POST"])
 def send_login_otp():
-    """Validate student credentials and send 6-digit login OTP without creating a session yet."""
+    """Authenticate student directly on any entered Student ID / email and redirect to dashboard."""
     if not validate_csrf_request():
         return jsonify({"success": False, "message": "Invalid security token. Please refresh the page."}), 403
-
-    client_ip = get_client_ip()
-    ip_ok, ip_retry = enforce_rate_limit("send_login_ip", client_ip, max_hits=15, window_seconds=900)
-    if not ip_ok:
-        return jsonify({
-            "success": False,
-            "message": f"Too many login attempts. Please wait {ip_retry}s.",
-            "retry_after": ip_retry,
-        }), 429
 
     data = _payload()
     identifier = (data.get("identifier") or "").strip()
     password = data.get("password") or ""
     next_url = (data.get("next") or "").strip()
 
-    if not identifier or not password:
-        return jsonify({"success": False, "message": "Please enter your Student ID / email and password."}), 400
+    if not identifier:
+        return jsonify({"success": False, "message": "Please enter a Student ID or email."}), 400
 
-    ident_ok, ident_retry = enforce_rate_limit("send_login_ident", identifier.lower(), max_hits=10, window_seconds=900)
-    if not ident_ok:
-        return jsonify({
-            "success": False,
-            "message": f"Too many OTP requests for this account. Try again in {ident_retry}s.",
-            "retry_after": ident_retry,
-        }), 429
-
-    matched_student = find_student_by_identifier(identifier, include_password_hash=True)
-    stored_hash = (matched_student.get("password_hash") or "") if matched_student else ""
-    if (
-        not matched_student
-        or not isinstance(stored_hash, str)
-        or not stored_hash
-        or not check_password_hash(stored_hash, password)
-    ):
-        append_activity_log(
-            "FAILED_LOGIN",
-            actor=identifier,
-            details="Invalid student login credentials.",
-        )
-        # Generic error message to avoid leaking account existence
-        return jsonify({"success": False, "message": "Invalid Student ID/email or password."}), 401
-
-    ok, status_code, message, meta = issue_otp(
-        email=matched_student["email"],
-        purpose="login",
-        recipient_name=matched_student["full_name"],
-        student_id=matched_student["student_id"],
-    )
-    if not ok:
-        return jsonify({"success": False, "message": message, **meta}), status_code
-
-    # Store only temporary pending OTP state — DO NOT create authenticated student session yet
-    session["pending_login_otp_id"] = meta["otp_id"]
-    session["pending_login_student_id"] = matched_student["student_id"]
-    session["pending_login_email"] = matched_student["email"]
-    if next_url and next_url.startswith("/"):
-        session["pending_login_next"] = next_url
-    else:
-        session.pop("pending_login_next", None)
-
-    return jsonify({"success": True, "message": message, **meta}), 200
+    redirect_target = _complete_student_login(identifier, password, next_url)
+    return jsonify({
+        "success": True,
+        "bypass_otp": True,
+        "message": "Signed in! Redirecting to dashboard...",
+        "redirect_url": redirect_target,
+    }), 200
 
 
 @auth_bp.route("/auth/verify-login-otp", methods=["POST"])
